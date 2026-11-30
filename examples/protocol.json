@@ -1,0 +1,9 @@
+{
+  "id": "paired-demo",
+  "question": "Does the candidate lower mean paired error on this synthetic fixture?",
+  "hypothesis": "The mean difference baseline minus candidate is positive.",
+  "primary_metric": "mean_paired_improvement",
+  "stage": "exploratory",
+  "budget": {"max_jobs": 1, "max_lab_seconds": 15, "job_timeout_seconds": 15},
+  "dependencies": []
+}
