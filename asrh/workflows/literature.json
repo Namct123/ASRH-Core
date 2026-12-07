@@ -1,0 +1,18 @@
+[
+  {
+    "id": "identification2023",
+    "title": "Identification of Differential Drive Robot Dynamic Model Parameters",
+    "doi": "10.3390/ma16020683",
+    "url": "https://www.mdpi.com/1996-1944/16/2/683",
+    "year": 2023,
+    "support": "Prior work combined simulation and laboratory data to identify a differential-drive dynamic model."
+  },
+  {
+    "id": "odometry2024",
+    "title": "Online Odometry Calibration for Differential Drive Mobile Robots in Low Traction Conditions with Slippage",
+    "doi": "10.3390/robotics13010007",
+    "url": "https://www.mdpi.com/2218-6581/13/1/7",
+    "year": 2024,
+    "support": "Prior work studied online odometry calibration during low-traction operation."
+  }
+]

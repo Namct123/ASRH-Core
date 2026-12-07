@@ -6,6 +6,8 @@ __pycache__/
 build/
 dist/
 runs/
+.asrh/
+.asrh-tmp/
 .env
 .env.*
 *.sqlite3

@@ -1,0 +1,20 @@
+{
+  "kind": "protocol",
+  "actor": "Research operator",
+  "question": "Can the candidate reduce absolute prediction error relative to the baseline?",
+  "design": "Pair the baseline and candidate predictions on the same evaluation units.",
+  "unit_of_analysis": "Specify the independent evaluation unit.",
+  "data_sources": ["Record the dataset version, origin and access conditions."],
+  "decision_criteria": ["Freeze the outcome unit and minimum mean absolute error reduction before evaluation."],
+  "freeze_points": ["Freeze inputs and settings before developing the worker.", "Archive fits before evaluation.", "Compare raw bytes on replay."],
+  "local_test": {
+    "method": "regression-mae",
+    "unit": "REPLACE_WITH_OUTCOME_UNIT",
+    "train_sha256": "REPLACE_WITH_TRAIN_SHA256",
+    "evaluation_sha256": "REPLACE_WITH_EVALUATION_SHA256",
+    "cases": {"holdout": 100},
+    "primary": "holdout",
+    "min_improvement": [1, 10],
+    "timeout_seconds": 60
+  }
+}

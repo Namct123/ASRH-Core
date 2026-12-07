@@ -1,0 +1,26 @@
+[project]
+name = "MuJoCo differential-drive residual dynamics"
+domain = "robotics"
+
+[execution]
+provider = "offline"
+simulator = "mujoco"
+sandbox_required = false
+
+[budget]
+max_jobs = 10
+max_lab_seconds = 240
+job_timeout_seconds = 24
+max_revision_rounds = 1
+
+[study]
+development_seed = 197645
+train_count = 16
+validation_count = 12
+final_count = 16
+minimum_improvement_m = 0.01
+
+[publication]
+auto_submit = false
+human_approval_required = true
+minimum_internal_score = 85

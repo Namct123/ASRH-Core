@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 
 from .agent_evaluation import benchmark, review
 from .authenticated import subscription_status
@@ -10,8 +11,18 @@ from .literature import resolve, search
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv:
+        command = argv[0]
+        if (command in {"workflow", "research", "experiment", "study", "evidence", "literature", "--workspace"}
+                or command.startswith("--workspace=")):
+            from .workflows.cli import main as workflow_main
+
+            return workflow_main(argv[1:] if command == "workflow" else argv)
+
     parser = argparse.ArgumentParser(prog="asrh")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("workflow", help="Open the local-first research and simulation command groups")
     prepare = commands.add_parser("freeze", help="Freeze a development protocol, worker and input")
     for name in ("directory", "protocol", "worker", "input"):
         prepare.add_argument(name)

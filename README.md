@@ -2,6 +2,19 @@
 
 Autonomous Scientific Research Harness (ASRH) tổ chức công việc của AI agent theo giao thức nghiên cứu, ngân sách thực thi và chuỗi bằng chứng có thể kiểm toán. Người nghiên cứu phê duyệt các quyết định khoa học.
 
+## Trợ lý nghiên cứu cục bộ
+
+ASRH có các lệnh hướng dẫn nghiên cứu, lưu và truy xuất toàn văn, kiểm bằng chứng theo phát biểu, thiết kế thử nghiệm và chạy mô phỏng đã đăng ký. Evidence Ledger hỗ trợ kiểm toán ngoại tuyến. Tra cứu Crossref, OpenAlex và tải PDF qua HTTPS cần thao tác rõ ràng.
+
+```shell
+python -m asrh --workspace .asrh/demo research init "Câu hỏi nghiên cứu" --constraints "Dùng bằng chứng đã lưu"
+python -m asrh --workspace .asrh/demo research guide advise
+python -m asrh experiment methods
+python -m asrh workflow --help
+```
+
+[Hướng dẫn nghiên cứu cục bộ](docs/asrh-core-local.md) có mẫu giao thức phân loại, hồi quy và số đo ghép cặp, cùng lệnh chạy lại và trích xuất kết quả gốc. Dùng `workflow` cho các lệnh mô phỏng có tên trùng với CLI thử nghiệm bên dưới, hoặc đặt `--workspace` trước tên lệnh.
+
 ## Chạy thử ngoại tuyến
 
 Dùng Python 3.11 trở lên. Ví dụ tổng hợp chạy bằng thư viện chuẩn. Lệnh dưới đây chạy từ thư mục repo.

@@ -1,0 +1,26 @@
+[project]
+name = "Differential-drive residual dynamics"
+domain = "robotics"
+
+[execution]
+provider = "offline"
+simulator = "analytical"
+sandbox_required = false
+
+[budget]
+max_jobs = 10
+max_lab_seconds = 100
+job_timeout_seconds = 10
+max_revision_rounds = 1
+
+[study]
+development_seed = 197645
+train_count = 24
+validation_count = 16
+final_count = 24
+minimum_improvement_m = 0.01
+
+[publication]
+auto_submit = false
+human_approval_required = true
+minimum_internal_score = 85

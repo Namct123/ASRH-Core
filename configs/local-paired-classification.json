@@ -1,0 +1,19 @@
+{
+  "kind": "protocol",
+  "actor": "Research operator",
+  "question": "Specify the paired classification question.",
+  "design": "Define the baseline, candidate, train/evaluation split and score tie order.",
+  "unit_of_analysis": "Specify the independent evaluation unit.",
+  "data_sources": ["Record the dataset version, origin and access conditions."],
+  "decision_criteria": ["Fix the minimum absolute reduction in error and limit conclusions to the stated population."],
+  "freeze_points": ["Freeze this protocol before developing the worker.", "Fit only on training data and archive the model before evaluation.", "Compare the fit and raw evaluation bytes on replay."],
+  "local_test": {
+    "train_sha256": "REPLACE_WITH_TRAIN_SHA256",
+    "evaluation_sha256": "REPLACE_WITH_EVALUATION_SHA256",
+    "cases": {"holdout": 100},
+    "primary": "holdout",
+    "coverage": [1, 1],
+    "min_improvement": [1, 100],
+    "timeout_seconds": 60
+  }
+}

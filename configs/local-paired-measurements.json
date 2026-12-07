@@ -1,0 +1,21 @@
+{
+  "kind": "protocol",
+  "actor": "Research operator",
+  "question": "Does the candidate improve the paired measurement by the prespecified amount?",
+  "design": "Use matched scenarios or samples and the same measurement procedure in both arms.",
+  "unit_of_analysis": "Specify the independent paired unit, such as a trajectory or scenario.",
+  "data_sources": ["Record the setup inputs, evaluation cases, sources and whether observations are virtual."],
+  "decision_criteria": ["Compare paired means against the threshold in the declared unit and direction."],
+  "freeze_points": ["Freeze inputs and settings before developing the worker.", "Archive preparation output before evaluation.", "Compare raw bytes on replay."],
+  "local_test": {
+    "method": "paired-mean",
+    "unit": "REPLACE_WITH_MEASUREMENT_UNIT",
+    "direction": "minimize",
+    "train_sha256": "REPLACE_WITH_SETUP_SHA256",
+    "evaluation_sha256": "REPLACE_WITH_EVALUATION_SHA256",
+    "cases": {"holdout": 100},
+    "primary": "holdout",
+    "min_improvement": [1, 10],
+    "timeout_seconds": 60
+  }
+}
