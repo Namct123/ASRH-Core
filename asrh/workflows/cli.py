@@ -198,6 +198,8 @@ def parser():
     raw_local.add_argument("event")
     raw_local.add_argument("--output", type=Path)
     research = cmds.add_parser("research").add_subparsers(dest="action", required=True)
+    reopen = research.add_parser("reopen", help="Read the current dossier and next step from the audited ledger")
+    reopen.add_argument("--trace", action="store_true", help="Show the evidence behind the suggested next step")
     research_init = research.add_parser("init", help="Freeze an exploratory research brief")
     research_init.add_argument("topic")
     research_init.add_argument("--domain", choices=("general", "engineering", "simulation", "computer-science", "ai"),
@@ -318,6 +320,10 @@ def research_command(args):
     try:
         if args.action == "init":
             output = research.init(ledger, args.topic, args.domain, args.constraints, args.idea)
+        elif args.action == "reopen":
+            from .dossier import reopen
+
+            output = reopen(ledger, include_trace=args.trace)
         elif args.action == "collect":
             output = research.collect(ledger, provider=args.provider, limit=args.limit,
                                       datasets=args.datasets, queries=args.query)

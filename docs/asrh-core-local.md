@@ -2,6 +2,17 @@
 
 ASRH dùng một Evidence Ledger cho mỗi nghiên cứu. Hồ sơ chung lưu câu hỏi, ràng buộc, nguồn và phiên bản giao thức. Cấu hình mặc định `general` cho phép bắt đầu với chủ đề ngoài kỹ thuật. Các cấu hình kỹ thuật, mô phỏng, khoa học máy tính và AI thêm hướng dẫn theo phương pháp.
 
+## Mở lại hồ sơ đề tài
+
+```powershell
+python -m asrh --workspace $ws research reopen
+python -m asrh --workspace $ws research reopen --trace
+```
+
+Hồ sơ được dựng lại từ Evidence Ledger đã kiểm toán. Nó hiển thị đề tài, giao thức hiện hành, nguồn đã lưu, các giai đoạn tư vấn, kiểm nguồn của đúng bản kế hoạch, bàn giao mô phỏng và lượt thử đã ghi nhận. `next` nêu bước tiếp theo, lý do, lệnh liên quan và chỗ cần người nghiên cứu quyết định.
+
+`--trace` tự mở chuỗi bằng chứng của bước tiếp theo. Với ca thiếu nguồn, chuỗi trỏ đến truy vấn đã lưu hoặc đề cương ban đầu. Với ca dẫn chứng mâu thuẫn, nó dẫn từ kết quả kiểm nguồn về bản kế hoạch và đoạn tài liệu. Với lượt thất bại, nó dẫn đến log, mã và đầu vào đã lưu. Nhật ký được đọc ngoại tuyến, nên có thể mở lại trong phiên mới mà không cần các tệp đầu vào ban đầu.
+
 ## Trợ lý nghiên cứu
 
 ```powershell

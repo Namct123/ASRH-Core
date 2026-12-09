@@ -293,12 +293,12 @@ def _record(ledger, document, *, attachment=None, authority=None):
         return {"digest": digest, "kind": kind, **payload}
 
 
-def trace(ledger, digest):
-    events = ledger.events()
+def trace(ledger, digest, *, events=None):
+    events = ledger.events() if events is None else events
     ledger.audit(events=events)
     index = {event["digest"]: event for event in events}
-    if digest not in index or index[digest]["kind"] != "study_record":
-        raise IntegrityError("No study record with that digest")
+    if digest not in index or index[digest]["kind"] not in ("study_record", "literature_search"):
+        raise IntegrityError("No study or literature record with that digest")
     chain = {}
     pending = [digest]
     while pending:
@@ -328,5 +328,7 @@ def trace(ledger, digest):
                     pending.append(event["payload"]["previous_gate"])
             if parent is not None:
                 pending.append(parent)
+        elif event["payload"].get("research_protocol") in index:
+            pending.append(event["payload"]["research_protocol"])
         chain[key] = node
     return {"root": digest, "events": sorted(chain.values(), key=lambda event: event["id"])}
