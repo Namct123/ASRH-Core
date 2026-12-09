@@ -14,7 +14,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv:
         command = argv[0]
-        if (command in {"workflow", "research", "experiment", "study", "evidence", "literature", "--workspace"}
+        if (command in {"workflow", "research", "experiment", "study", "evidence", "literature", "library", "--workspace"}
                 or command.startswith("--workspace=")):
             from .workflows.cli import main as workflow_main
 

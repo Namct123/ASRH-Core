@@ -178,7 +178,8 @@ def show_full_text(ledger, event, page=None, query=None):
     if query is not None and not _text(query, 500):
         raise IntegrityError("Provide a nonempty query of up to 500 characters")
     phrase = fulltext.compact(query).casefold() if query is not None else ""
-    return {"event": event, "origin": metadata["origin"], "version": metadata["version"],
+    provenance = {key: metadata[key] for key in ("library_item", "library_resource") if key in metadata}
+    return {"event": event, "origin": metadata["origin"], "version": metadata["version"], **provenance,
             "original_sha256": origin["payload"]["artifacts"]["attachment"], "extractor": extracted["extractor"],
             "pages": [{"page": i, "text": text} for i, text in enumerate(pages, 1)
                       if (page is None or i == page) and phrase in text.casefold()]}
@@ -215,7 +216,8 @@ def collect_local(ledger, *, query=None, limit=10, include_full_text=False):
                 words = pages[page].split()
                 first = next(i for i, word in enumerate(words) if query_terms & _terms(word))
                 quote = " ".join(words[max(0, first - 8):first + 24])[:400].rstrip()
-                hits.append({"title": meta["filename"], "url": meta["origin"], "type": EXTRACT,
+                title = meta.get("library_resource", {}).get("title", meta["filename"])
+                hits.append({"title": title, "url": meta["origin"], "type": EXTRACT,
                              "local_event": event["digest"], "score": best,
                              "page": page + 1, "excerpt": quote, "version": meta["version"]})
         if doc.get("research_category") not in ("source-note", "dataset"):
@@ -286,13 +288,15 @@ def _sources(ledger, protocol, index, searches, materials):
                                 page=page, version=row["version"])
                     links.append(_link(identity, "attachment", f"Local full-text page {page}", f"/pages/{page - 1}"))
                 else:
-                    item.update(support="operator_note", identifier=doc["origin"], note=doc["note"], sha256=artifact)
+                    support = "metadata_only" if doc.get("library_item") and not doc.get("library_file_sha256") else "operator_note"
+                    item.update(support=support, identifier=doc["origin"], note=doc["note"], sha256=artifact)
                     links.append(_link(identity, "attachment", "Local archived material"))
             rows.append(item)
             links.append(_link(key, "snapshot", "Source metadata", f"/records/{rank}"))
     for key in materials:
         doc, artifact = _entry(ledger, index, key, protocol["digest"], "source-note")
-        rows.append({"id": f"S{len(rows) + 1}", "support": "operator_note", "type": "source-note",
+        support = "metadata_only" if doc.get("library_item") and not doc.get("library_file_sha256") else "operator_note"
+        rows.append({"id": f"S{len(rows) + 1}", "support": support, "type": "source-note",
                      "identifier": doc["origin"], "note": doc["note"], "sha256": artifact})
         links.append(_link(key, "attachment", "Operator-reviewed source note"))
     if not rows:

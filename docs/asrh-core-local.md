@@ -13,6 +13,22 @@ Hồ sơ được dựng lại từ Evidence Ledger đã kiểm toán. Nó hiể
 
 `--trace` tự mở chuỗi bằng chứng của bước tiếp theo. Với ca thiếu nguồn, chuỗi trỏ đến truy vấn đã lưu hoặc đề cương ban đầu. Với ca dẫn chứng mâu thuẫn, nó dẫn từ kết quả kiểm nguồn về bản kế hoạch và đoạn tài liệu. Với lượt thất bại, nó dẫn đến log, mã và đầu vào đã lưu. Nhật ký được đọc ngoại tuyến, nên có thể mở lại trong phiên mới mà không cần các tệp đầu vào ban đầu.
 
+## Thư viện tài nguyên dùng chung
+
+```powershell
+$library = ".asrh/library"
+python -m asrh --workspace $library library init
+python -m asrh --workspace $library library add --kind paper --title "Bài về hội tụ" --origin DOI --version "v1" --license "CC BY 4.0" --actor "Người nhập" --note "Hội tụ lưới, sai số rời rạc" --file paper.pdf
+python -m asrh --workspace $library library find "hội tụ" --kind paper
+python -m asrh --workspace $library library show ITEM_EVENT --page 2
+python -m asrh --workspace $library library use ITEM_EVENT --target $ws
+python -m asrh --workspace $ws research show-full-text COPIED_EVENT --page 2
+```
+
+Thư viện nhận bài báo, bộ dữ liệu, mã nguồn và công cụ. Tìm kiếm dùng từ khóa trong tiêu đề, ghi chú phương pháp và siêu dữ liệu. Khi có tệp, ASRH khóa SHA-256, giữ bản gốc và lưu bản trích theo trang cho bài báo. Khi chỉ có siêu dữ liệu, ASRH lưu mục tham khảo để tra cứu. Nhập PDF cần `pypdf`. Việc sao chép bản trích PDF dùng cùng phiên bản trình trích để kiểm lại bản gốc.
+
+Mỗi đề tài giữ bản sao riêng cùng mã mục thư viện, phiên bản, điều kiện sử dụng và người nhập. Sau khi sao chép, dùng `research guide resources` để tìm đoạn trong toàn văn của đề tài, hoặc dùng `study trace ITEM_EVENT` ở workspace thư viện để tìm đường dẫn đến tệp đã lưu. Cả hai cách làm việc ngoại tuyến. Bản mới được nhập với phiên bản mới, nên bằng chứng đã trích dẫn vẫn trỏ về đúng bản cũ.
+
 ## Trợ lý nghiên cứu
 
 ```powershell

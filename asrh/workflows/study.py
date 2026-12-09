@@ -141,6 +141,12 @@ def _validate_role_output(ledger, document, payload, prior, *, verify_source=Fal
         if document.get("kind") != "evidence" or "attachment" not in payload["artifacts"]:
             raise IntegrityError("Local experiment records require attached evidence")
         audit_receipt(ledger, document, payload["artifacts"]["attachment"], prior)
+    if document.get("research_category") == "library-item":
+        from .library import audit_item
+
+        if document.get("kind") != "evidence" or "attachment" not in payload["artifacts"]:
+            raise IntegrityError("A library item requires attached catalog metadata")
+        audit_item(ledger, document, payload["artifacts"]["attachment"], prior)
 
 
 def _validate(ledger, document, event, prior, head, observed, workflow):

@@ -197,6 +197,28 @@ def parser():
     raw_local = local.add_parser("raw", help="Extract audited raw predictions byte for byte")
     raw_local.add_argument("event")
     raw_local.add_argument("--output", type=Path)
+    from .library import KINDS
+
+    library = cmds.add_parser("library", help="Share versioned local research resources").add_subparsers(
+        dest="action", required=True
+    )
+    library.add_parser("init", help="Initialize a local resource catalog")
+    library_add = library.add_parser("add", help="Archive resource metadata and an optional local file")
+    library_add.add_argument("--kind", choices=KINDS, required=True)
+    for option in ("title", "origin", "version", "license", "actor"):
+        library_add.add_argument(f"--{option}", required=True)
+    library_add.add_argument("--note", default="")
+    library_add.add_argument("--file", type=Path)
+    library_find = library.add_parser("find", help="Find resources by metadata offline")
+    library_find.add_argument("query", nargs="?", default="")
+    library_find.add_argument("--kind", choices=KINDS)
+    library_find.add_argument("--limit", type=int, default=20)
+    library_show = library.add_parser("show", help="Read a resource or one archived page")
+    library_show.add_argument("event")
+    library_show.add_argument("--page", type=int)
+    library_use = library.add_parser("use", help="Copy a pinned resource into a research workspace")
+    library_use.add_argument("event")
+    library_use.add_argument("--target", type=Path, required=True)
     research = cmds.add_parser("research").add_subparsers(dest="action", required=True)
     reopen = research.add_parser("reopen", help="Read the current dossier and next step from the audited ledger")
     reopen.add_argument("--trace", action="store_true", help="Show the evidence behind the suggested next step")
@@ -420,6 +442,28 @@ def experiment_command(args):
         ledger.close()
 
 
+def library_command(args):
+    from contextlib import closing
+
+    from . import library
+
+    with closing(Ledger(args.workspace, create=args.action == "init")) as ledger:
+        if args.action == "init":
+            output = library.init(ledger)
+        elif args.action == "add":
+            output = library.add(ledger, kind=args.kind, title=args.title, origin=args.origin,
+                                 version=args.version, license=args.license, actor=args.actor,
+                                 note=args.note, path=args.file)
+        elif args.action == "find":
+            output = library.find(ledger, args.query, kind=args.kind, limit=args.limit)
+        elif args.action == "show":
+            output = library.show(ledger, args.event, page=args.page)
+        else:
+            with closing(Ledger(args.target)) as target:
+                output = library.use(ledger, target, args.event)
+        dump(output)
+
+
 def dispatch(args):
     name = args.command
     if name == "doctor":
@@ -440,6 +484,9 @@ def dispatch(args):
         return
     if name == "research":
         research_command(args)
+        return
+    if name == "library":
+        library_command(args)
         return
     if name == "experiment":
         experiment_command(args)

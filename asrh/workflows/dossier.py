@@ -20,7 +20,8 @@ def _research_state(ledger, records, searches, protocol, brief):
             continue
         category = doc.get("research_category")
         if category in ("source-note", "dataset", EXTRACT):
-            materials.append({"event": event, "kind": category, "name": doc.get("filename")})
+            resource = {key: doc[key] for key in ("library_item", "library_resource") if key in doc}
+            materials.append({"event": event, "kind": category, "name": doc.get("filename"), **resource})
         if category in {f"research-{stage}-response" for stage in STAGES}:
             stage = category.split("-")[1]
             payload = ledger.json(ref)
