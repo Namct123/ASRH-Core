@@ -1,0 +1,9 @@
+{
+  "group_column": "species",
+  "value_column": "flipper_length_mm",
+  "source_version": "0.1.0",
+  "missing": [
+    "",
+    "NA"
+  ]
+}

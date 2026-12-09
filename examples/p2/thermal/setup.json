@@ -1,0 +1,7 @@
+{
+  "solver": "explicit Euler",
+  "equation": "dtheta/dt = -k * theta",
+  "coarse_steps": 12,
+  "refinement_ratio": 2,
+  "duration_s": 1
+}

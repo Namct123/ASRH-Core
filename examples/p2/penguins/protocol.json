@@ -1,0 +1,33 @@
+{
+  "kind": "protocol",
+  "actor": "ASRH pilot operator",
+  "question": "How different are mean observed flipper lengths for sampled Gentoo and Adelie penguins?",
+  "design": "Descriptive reuse of the archived Palmer Penguins observations. Retain a raw record for every CSV row, using its one-based data-row index. Exclude other species from the comparison and omit missing flipper values only in the selected groups.",
+  "unit_of_analysis": "One archived penguin observation",
+  "data_sources": [
+    "Palmer Penguins version 0.1.0, DOI 10.5281/zenodo.3960218, CC0."
+  ],
+  "decision_criteria": [
+    "Report Gentoo minus Adelie means, counts and missing values.",
+    "Report descriptive quantities for the archived sample only; no causal effect, interval or population inference."
+  ],
+  "freeze_points": [
+    "Freeze this protocol and both input hashes before developing the pilot worker.",
+    "Replay on the archived bytes in independent worker processes."
+  ],
+  "local_test": {
+    "method": "observational-mean",
+    "unit": "mm",
+    "setup_sha256": "2c215cd4a25900755b8e20bbf701972de13752de395434a09193f9a60100592d",
+    "evaluation_sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+    "cases": {
+      "primary": 344
+    },
+    "primary": "primary",
+    "timeout_seconds": 30,
+    "groups": [
+      "Adelie",
+      "Gentoo"
+    ]
+  }
+}

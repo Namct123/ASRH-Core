@@ -1,0 +1,35 @@
+{
+  "kind": "protocol",
+  "actor": "ASRH pilot operator",
+  "question": "Does halving the timestep reduce virtual thermal-relaxation error at approximately first order?",
+  "design": "Virtual single-node linear thermal relaxation. Compare explicit Euler runs at 12 and 24 steps against the analytical solution theta0 exp(-k t). All three fixed scenarios contribute equally.",
+  "unit_of_analysis": "One fixed thermal scenario",
+  "data_sources": [
+    "Synthetic setup and scenario files in this example."
+  ],
+  "decision_criteria": [
+    "Require a coarse-to-fine mean absolute error ratio of at least 2 and an absolute reduction of at least 0.001 K.",
+    "The check measures numerical error at two resolutions only; no experimental validation or physical extrapolation."
+  ],
+  "freeze_points": [
+    "Freeze this protocol and both input hashes before developing the pilot worker.",
+    "Replay on the archived bytes in independent worker processes."
+  ],
+  "local_test": {
+    "method": "simulation-convergence",
+    "unit": "K",
+    "setup_sha256": "5792eff12328cb960c5877da8f36c6229e4f43dd23e6a1ad05d3552f227042fa",
+    "evaluation_sha256": "24062cd9763bb431c8bf94b58fb37dad0d9118faafc32280877341fe953642c1",
+    "cases": {
+      "primary": 3
+    },
+    "primary": "primary",
+    "timeout_seconds": 30,
+    "refinement_ratio": 2,
+    "min_order": 1,
+    "min_improvement": [
+      1,
+      1000
+    ]
+  }
+}
