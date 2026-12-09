@@ -182,7 +182,8 @@ def reopen(ledger, *, include_trace=False):
                      f"experiment trace {latest['event']}", latest["event"], human=True)
     elif "local_test" in frozen:
         step = _step("ready_to_run", "The current local experiment protocol is frozen.",
-                     "experiment run", current)
+                     "experiment run --setup SETUP_FILE" if "setup_sha256" in frozen["local_test"]
+                     else "experiment run --train TRAIN_FILE", current)
     elif discovery and current == version:
         step = discovery["next"]
     else:

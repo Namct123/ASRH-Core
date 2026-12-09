@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from asrh.workflows.ledger import Ledger, digest, encode
-from asrh.workflows.local_test import execute, raw_result, trace_result
+from asrh.workflows.local_test import _score_rows, execute, raw_result, trace_result
 from asrh.workflows.study import record
 
 
@@ -27,6 +27,26 @@ print(json.dumps(output))
 
 
 class LocalExperiment(unittest.TestCase):
+    def test_convergence_checks_the_frozen_ratio_and_marks_exact_pair_as_inconclusive(self):
+        config = {"method": "simulation-convergence", "cases": {"holdout": 1}, "unit": "K",
+                  "refinement_ratio": 2, "min_order": 1, "min_improvement": [1, 10]}
+        coarse = _score_rows(b'{"holdout":[[1,10,10.2,10.1]]}', config)["holdout"]
+        self.assertTrue(coarse["virtual"])
+        self.assertTrue(coarse["threshold_met"])
+        self.assertEqual(coarse["observed_order"], 1.0)
+        exact = _score_rows(b'{"holdout":[[1,10,10,10]]}', config)["holdout"]
+        self.assertTrue(exact["inconclusive"])
+        self.assertFalse(exact["threshold_met"])
+
+    def test_observational_counts_missing_and_excluded_rows_without_imputation(self):
+        config = {"method": "observational-mean", "cases": {"holdout": 4}, "unit": "mm", "groups": ["A", "B"]}
+        raw = b'{"holdout":[[1,"A",10],[2,"A",null],[3,"B",13],[4,"other",99]]}'
+        result = _score_rows(raw, config)["holdout"]
+        self.assertEqual(result["groups"]["A"], {"count": 1, "missing": 1, "mean": 10.0})
+        self.assertEqual(result["excluded"], 1)
+        self.assertEqual(result["difference"], 3.0)
+        self.assertTrue(_score_rows(raw.replace(b'13', b'null'), config)["holdout"]["inconclusive"])
+
     def test_numeric_methods_replay_and_apply_frozen_threshold_in_declared_unit(self):
         for method, unit, direction, rows, floor, improvement, verdict in (
             ("regression-mae", "m", None, [[1, 10, 10.2, 10.1], [2, 20, 20.4, 20.3]],

@@ -185,13 +185,16 @@ def parser():
     screening_approval.add_argument("--reason", required=True)
     screening_approval.add_argument("--outcome", choices=("pass", "fail"), required=True)
     screening_approval.add_argument("--attest", action="store_true", required=True)
-    experiment = cmds.add_parser("experiment", help="Run and replay a frozen local paired experiment")
+    experiment = cmds.add_parser("experiment", help="Run and replay a frozen local experiment")
     local = experiment.add_subparsers(dest="action", required=True)
     local.add_parser("methods", help="List supported local methods and their raw row contracts")
     local.add_parser("freeze", help="Freeze a local experiment protocol").add_argument("file", type=Path)
     run_local = local.add_parser("run", help="Run a trusted Python worker on the frozen split")
-    for flag in ("worker", "train", "evaluation"):
+    for flag in ("worker", "evaluation"):
         run_local.add_argument(f"--{flag}", type=Path, required=True)
+    preparation = run_local.add_mutually_exclusive_group(required=True)
+    preparation.add_argument("--train", type=Path)
+    preparation.add_argument("--setup", type=Path)
     local.add_parser("replay", help="Replay a result from archived code and inputs").add_argument("event")
     local.add_parser("trace", help="Trace a result to the original model and predictions").add_argument("event")
     raw_local = local.add_parser("raw", help="Extract audited raw predictions byte for byte")
@@ -422,7 +425,8 @@ def experiment_command(args):
             settings(protocol)
             output = record(ledger, protocol)
         elif args.action == "run":
-            output = execute(ledger, paths={r: getattr(args, r) for r in ("worker", "train", "evaluation")})
+            output = execute(ledger, paths={"worker": args.worker, "train": args.setup or args.train,
+                                            "evaluation": args.evaluation}, setup=args.setup is not None)
         elif args.action == "replay":
             output = execute(ledger, original=args.event)
         elif args.action == "raw":

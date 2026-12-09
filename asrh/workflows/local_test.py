@@ -1,4 +1,4 @@
-"""Offline paired experiments with frozen inputs and raw replay."""
+"""Offline experiments with frozen inputs and raw replay."""
 
 from decimal import Decimal
 from fractions import Fraction
@@ -26,7 +26,12 @@ METHODS = {
                        "metric": "Reduction in mean absolute error"},
     "paired-mean": {"columns": ["id", "baseline_measurement", "candidate_measurement"],
                     "metric": "Difference in paired means in the frozen direction"},
+    "simulation-convergence": {"columns": ["id", "reference", "coarse", "fine"],
+                               "metric": "Virtual simulation error at two resolutions against a reference"},
+    "observational-mean": {"columns": ["id", "group", "measurement_or_null"],
+                           "metric": "Descriptive difference in means of two observed groups"},
 }
+SETUP_METHODS = {"simulation-convergence", "observational-mean"}
 
 
 def settings(document):
@@ -37,23 +42,39 @@ def settings(document):
     if not isinstance(method, str) or method not in METHODS:
         raise IntegrityError("Unknown local experiment method; see experiment methods")
     classified = method == "classification-error"
-    keys = {"train_sha256", "evaluation_sha256", "cases", "primary",
-            "min_improvement", "timeout_seconds"}
+    input_key = "setup_sha256" if method in SETUP_METHODS else "train_sha256"
+    keys = {input_key, "evaluation_sha256", "cases", "primary", "timeout_seconds"}
+    if method != "observational-mean":
+        keys.add("min_improvement")
     keys |= {"coverage"} if classified else {"method", "unit"}
     if method == "paired-mean":
         keys.add("direction")
+    elif method == "simulation-convergence":
+        keys |= {"refinement_ratio", "min_order"}
+    elif method == "observational-mean":
+        keys.add("groups")
     if value.keys() - ({"method"} if classified else set()) != keys:
         raise IntegrityError(f"Use the local experiment protocol fields for {method}")
     if not classified and (not isinstance(value["unit"], str) or not 0 < len(value["unit"].strip()) <= 100):
         raise IntegrityError("Freeze the unit of the numeric outcome")
     if method == "paired-mean" and value["direction"] not in ("minimize", "maximize"):
         raise IntegrityError("Freeze whether larger or smaller measurements are better")
-    train, evaluation = value["train_sha256"], value["evaluation_sha256"]
+    if method == "simulation-convergence" and (
+        type(value["refinement_ratio"]) is not int or not 2 <= value["refinement_ratio"] <= 64
+        or type(value["min_order"]) is not int or not 1 <= value["min_order"] <= 8
+    ):
+        raise IntegrityError("Freeze an integer refinement ratio (2–64) and minimum order (1–8)")
+    if method == "observational-mean":
+        groups = value["groups"]
+        if (not isinstance(groups, list) or len(groups) != 2
+                or any(not isinstance(group, str) or not group.strip() for group in groups) or groups[0] == groups[1]):
+            raise IntegrityError("Freeze two distinct observed groups in comparison order")
+    train, evaluation = value[input_key], value["evaluation_sha256"]
     if not all(isinstance(key, str) and re.fullmatch("[0-9a-fA-F]{64}", key) for key in (train, evaluation)):
-        raise IntegrityError("Freeze distinct training and evaluation SHA-256 digests")
+        raise IntegrityError("Freeze distinct preparation and evaluation SHA-256 digests")
     if train.lower() == evaluation.lower():
-        raise IntegrityError("Freeze distinct training and evaluation SHA-256 digests")
-    for name in (("coverage", "min_improvement") if classified else ("min_improvement",)):
+        raise IntegrityError("Freeze distinct preparation and evaluation SHA-256 digests")
+    for name in (key for key in ("coverage", "min_improvement") if key in value):
         ratio = value[name]
         if not isinstance(ratio, list) or len(ratio) != 2 or not all(type(n) is int for n in ratio):
             raise IntegrityError(f"{name} needs a [numerator, denominator] ratio")
@@ -98,10 +119,11 @@ def _score_rows(raw, config):
         for row in rows:
             if (not isinstance(row, list) or len(row) != columns or type(row[0]) not in (int, str)
                     or row[0] == "" or row[0] in ids):
-                raise IntegrityError(f"Invalid or duplicate raw prediction row in {name}")
+                raise IntegrityError(f"Invalid or duplicate raw row in {name}")
             ids.add(row[0])
         if not classified:
-            metrics[name] = _numeric_metrics(rows, config)
+            scorer = _observed_metrics if method == "observational-mean" else _numeric_metrics
+            metrics[name] = scorer(rows, config)
             continue
         if any(not all(type(x) in (int, str) for x in row[1:4])
                or not all(type(x) is int or (type(x) is float and math.isfinite(x)) for x in row[4:])
@@ -125,13 +147,48 @@ def _score_rows(raw, config):
 def _numeric_metrics(rows, config):
     method = config["method"]
     values = [tuple(_measurement(x) for x in row[1:]) for row in rows]
-    if method == "regression-mae":
+    if method in ("regression-mae", "simulation-convergence"):
         values = [(abs(truth - baseline), abs(truth - candidate)) for truth, baseline, candidate in values]
     baseline, candidate = (sum(column) / len(rows) for column in zip(*values))
     improvement = candidate - baseline if config.get("direction") == "maximize" else baseline - candidate
-    return {"rows": len(rows), "method": method, "unit": config["unit"], "baseline_mean": float(baseline),
+    metrics = {"rows": len(rows), "method": method, "unit": config["unit"], "baseline_mean": float(baseline),
             "candidate_mean": float(candidate), "improvement": float(improvement),
             "threshold_met": improvement >= Fraction(*config["min_improvement"])}
+    if method == "simulation-convergence":
+        ratio = config["refinement_ratio"]
+        factor = baseline / candidate if candidate else None
+        metrics.update(virtual=True, refinement_ratio=ratio, coarse_mae=float(baseline), fine_mae=float(candidate),
+                       observed_order=math.log(float(factor), ratio) if factor else None,
+                       threshold_met=bool(baseline and baseline >= candidate * ratio ** config["min_order"]
+                                          and metrics["threshold_met"]))
+        if baseline == candidate == 0:
+            metrics["inconclusive"] = True
+    return metrics
+
+
+def _observed_metrics(rows, config):
+    groups = {name: {"count": 0, "missing": 0, "total": Fraction()} for name in config["groups"]}
+    excluded = 0
+    for _, name, measurement in rows:
+        if not isinstance(name, str) or not name.strip():
+            raise IntegrityError("Observational rows require a nonempty group label")
+        value = None if measurement is None else _measurement(measurement)
+        if name not in groups:
+            excluded += 1
+        elif value is None:
+            groups[name]["missing"] += 1
+        else:
+            groups[name]["count"] += 1
+            groups[name]["total"] += value
+    means = [cell["total"] / cell["count"] if cell["count"] else None for cell in groups.values()]
+    difference = means[1] - means[0] if all(value is not None for value in means) else None
+    for cell, mean in zip(groups.values(), means):
+        del cell["total"]
+        cell["mean"] = float(mean) if mean is not None else None
+    return {"rows": len(rows), "method": config["method"], "unit": config["unit"], "groups": groups,
+            "comparison": config["groups"], "excluded": excluded,
+            "difference": float(difference) if difference is not None else None,
+            "inconclusive": difference is None}
 
 
 def _measurement(value):
@@ -171,7 +228,13 @@ def _pair(ledger, prior, protocol, config, roles):
     if not isinstance(ledger.json(model_hash), dict):
         raise IntegrityError("Worker fit output must be a JSON object")
     metrics = _score_rows(ledger.get(raw_hash), config)
-    verdict = "supported" if metrics[config["primary"]]["threshold_met"] else "falsified"
+    primary = metrics[config["primary"]]
+    if primary.get("inconclusive"):
+        verdict = "inconclusive"
+    elif config["method"] == "observational-mean":
+        verdict = "descriptive"
+    else:
+        verdict = "supported" if primary["threshold_met"] else "falsified"
     return {"runtime": fit["runtime"], "model_sha256": model_hash, "raw_sha256": raw_hash,
             "metrics": metrics, "verdict": verdict}
 
@@ -251,7 +314,8 @@ def _run_stage(ledger, protocol, config, stage, code, data, links, model=None):
                 logs[f"{name}_bytes"] = (root / name).stat().st_size
             event = _record(ledger, protocol, "failure", encode({"stage": stage, "failure": failure, **logs}), links)
             raise IntegrityError(f"Local {stage} failed; see Evidence Ledger event {event}")
-        return output, _record(ledger, protocol, "fit" if stage == "fit" else "raw", output, links, runtime=RUNTIME)
+        return output, _record(ledger, protocol, "fit" if stage in ("fit", "prepare") else "raw",
+                               output, links, runtime=RUNTIME)
 
 
 def _index(ledger):
@@ -259,7 +323,7 @@ def _index(ledger):
     return ledger.audit(events=events), {row["digest"]: row for row in events}
 
 
-def execute(ledger, *, paths=None, original=None):
+def execute(ledger, *, paths=None, original=None, setup=False):
     lock = ledger.root / "local-test"
     lock.mkdir(exist_ok=True)
     with writer_lock(lock):
@@ -273,7 +337,10 @@ def execute(ledger, *, paths=None, original=None):
         if protocol is None:
             raise IntegrityError("Replay expects a local experiment result")
         config = settings(ledger.json(prior[protocol]["payload"]["artifacts"]["record"]))
+        uses_setup = config["method"] in SETUP_METHODS
         if original is None:
+            if setup != uses_setup:
+                raise IntegrityError("This protocol requires --setup" if uses_setup else "This protocol requires --train")
             for event in prior.values():
                 if (_is_record(event, "evidence") and event["payload"]["protocol"] == protocol
                         and ledger.json(event["payload"]["artifacts"]["record"]).get("local_test_role") == PREFIX + "result"):
@@ -289,9 +356,10 @@ def execute(ledger, *, paths=None, original=None):
                 raise IntegrityError(f"Replay requires the recorded runtime {baseline['runtime']}")
             roles = {r: baseline["events"][r] for r in ("worker", "train", "evaluation")}
             data = {r: ledger.get(_entry(ledger, prior, protocol, e, r)[1]) for r, e in roles.items()}
-        model, roles["fit"] = _run_stage(ledger, protocol, config, "fit", data["worker"], data["train"],
+        prepare_stage, evaluate_stage = ("prepare", "evaluate") if uses_setup else ("fit", "evaluate-paired")
+        model, roles["fit"] = _run_stage(ledger, protocol, config, prepare_stage, data["worker"], data["train"],
                                          [_link(roles[r], r) for r in ("worker", "train")])
-        _, roles["raw"] = _run_stage(ledger, protocol, config, "evaluate-paired", data["worker"], data["evaluation"],
+        _, roles["raw"] = _run_stage(ledger, protocol, config, evaluate_stage, data["worker"], data["evaluation"],
                                      [_link(roles[r], r) for r in ("worker", "evaluation", "fit")], model)
         _, index = _index(ledger)
         try:

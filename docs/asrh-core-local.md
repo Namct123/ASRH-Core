@@ -113,15 +113,17 @@ Cổng quét số trong phần đóng góp, baseline, chỉ số chính, quy t�
 
 ## Chạy và tái lập phép thử cục bộ
 
-Chọn phương pháp theo cấu trúc dữ liệu. Cả ba dùng cùng bộ chạy, Ledger và lệnh replay. Giao thức khóa SHA-256 của hai tệp, số hàng theo điều kiện, điều kiện chính và ngưỡng tối thiểu.
+Chọn phương pháp theo cấu trúc dữ liệu. Các phương pháp dùng chung bộ chạy, Ledger và lệnh replay. Giao thức khóa SHA-256 của hai tệp, số hàng theo điều kiện, điều kiện chính và tiêu chí đánh giá.
 
 | Phương pháp | Hàng đầu ra của worker | Cách đọc ngưỡng |
 |---|---|---|
 | [Phân loại ghép cặp](../configs/local-paired-classification.json) | `[id, truth, baseline_prediction, candidate_prediction, baseline_score, candidate_score]` | Giảm tỷ lệ lỗi ở độ bao phủ đã khóa. `[1, 20]` là 5 điểm phần trăm. |
 | [Hồi quy MAE](../configs/local-paired-regression.json) | `[id, truth, baseline_prediction, candidate_prediction]` | Giảm sai số tuyệt đối trung bình, tính theo đơn vị của biến đích. |
 | [Số đo ghép cặp](../configs/local-paired-measurements.json) | `[id, baseline_measurement, candidate_measurement]` | Chênh lệch trung bình theo chiều đã khóa, như giảm thời gian chạy hoặc tăng thông lượng. |
+| [Hội tụ mô phỏng](../examples/p2/thermal/protocol.json) | `[id, reference, coarse, fine]` | Sai số tuyệt đối trung bình ở hai độ phân giải và bậc hội tụ quan sát. Kết quả gắn nhãn ảo. |
+| [Trung bình quan sát](../examples/p2/penguins/protocol.json) | `[id, group, measurement_or_null]` | Chênh lệch nhóm thứ hai trừ nhóm thứ nhất. Ghi số hàng thiếu và ngoài nhóm. |
 
-Với hai phương pháp số, `[1, 20]` tương ứng 0,05 đơn vị đã khai báo. Bộ chạy so sánh với ngưỡng trước khi làm tròn kết quả hiển thị. Giao thức phân loại trước đây tự nhận phương pháp mặc định.
+Với phương pháp số có ngưỡng, `[1, 20]` tương ứng 0,05 đơn vị đã khai báo. Bộ chạy so sánh với ngưỡng trước khi làm tròn kết quả hiển thị. Trung bình quan sát cho kết quả mô tả trên mẫu đã lưu. Giao thức phân loại trước đây tự nhận phương pháp mặc định.
 
 ```powershell
 $ws = ".asrh/de-tai-moi"
@@ -135,5 +137,7 @@ python -m asrh --workspace $ws evidence audit
 ```
 
 Worker Python đáng tin cậy thực hiện hai lệnh. `fit DATA` chỉ nhận tệp huấn luyện hoặc tệp thiết lập và in mô hình hoặc cấu hình JSON. `evaluate-paired DATA MODEL` chỉ nhận tệp đánh giá và bản JSON đã lưu, rồi trả về các hàng theo từng điều kiện. Với phân loại, điểm cao hơn được giữ trước. Điểm bằng nhau giữ thứ tự hàng do worker trả về, và độ bao phủ được làm tròn xuống theo số hàng. Người thiết kế khóa cách tách mẫu, đơn vị phân tích và kiểm tra rò dữ liệu trong worker. Với số đo cục bộ dao động giữa các lượt chạy, replay lưu kết quả không khớp để tiếp tục kiểm toán.
+
+Hai phương pháp P2 dùng `--setup SETUP_FILE` và khóa `setup_sha256`. Worker nhận `prepare DATA` để ghi trạng thái chuẩn bị, sau đó nhận `evaluate DATA STATE` để xuất các hàng thô. Mã băm của trạng thái chuẩn bị nằm ở trường `model_sha256` trong biên nhận. Với hội tụ, bộ chạy so sai số tinh với sai số thô theo tỷ số tinh chỉnh và bậc tối thiểu đã khóa. Hai sai số cùng bằng 0 được đánh dấu chưa xác định bậc. Với quan sát, worker giữ `null` trong đầu ra thô để Ledger kiểm được số hàng thiếu. [Chạy lại hai ví dụ P2](../examples/p2/README.md)
 
 Bộ chạy tính số lỗi và quyết định từ hàng dự đoán thô. Evidence Ledger lưu mã, hai tệp, mô hình, kết quả thô và lỗi thực thi hoặc tính điểm. Replay dùng các byte đã lưu và cùng phiên bản Python, chạy hai tiến trình mới rồi ghi kết quả so khớp mô hình lẫn dự đoán. Trace trả về chuỗi tham chiếu và vị trí các tệp. `raw` xuất đúng byte đã kiểm toán sang một tệp mới. ASRH cấp đầu vào riêng cho từng tiến trình và giới hạn môi trường, thời gian. Worker có quyền của tài khoản cục bộ và cần được xem xét trước khi chạy.
