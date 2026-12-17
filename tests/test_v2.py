@@ -9,7 +9,7 @@ from asrh.v2.protocol import preflight
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/v2/oscillator.json"
 
 
-class Foundation(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -21,6 +21,8 @@ class Foundation(unittest.TestCase):
         self.addCleanup(s.close)
         return s
 
+
+class Foundation(Fixture):
     def test_qualification(self):
         self.p["metrics"] = {"warp_stiffness": "N/m"}
         self.p["cases"] = [dict(seed=i, c=1, stage="qualification", measurements={}) for i in range(27)]
