@@ -14,3 +14,4 @@ runs/
 *.sqlite3-*
 *.pem
 *.key
+/reports/asrh_v2/*.log

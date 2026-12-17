@@ -57,3 +57,7 @@ Mở dashboard tại [127.0.0.1:8765](http://127.0.0.1:8765). Giao thức mẫu 
 Worker chạy trong tiến trình và thư mục tạm riêng với biến môi trường giới hạn. Đây là ranh giới chạy mã tin cậy. Quyền thư mục, quyền mạng, giới hạn CPU cưỡng chế và tài khoản evaluator cần được thiết lập ở tầng triển khai. Ledger kiểm tra tính toàn vẹn nội bộ; lưu journal head đã kiểm chứng ở nơi độc lập nếu cần phát hiện thay thế toàn bộ ledger.
 
 Bản public gồm framework, quy tắc, skills và ví dụ tổng hợp. Chưa chọn giấy phép tái sử dụng.
+
+## ASRH 2.0 dev
+
+[Khởi động demo ngoại tuyến](docs/v2/GETTING_STARTED.md) · [Hướng dẫn](docs/v2/USER_GUIDE.md) · [Giới hạn](docs/v2/KNOWN_LIMITATIONS.md). Dùng python -m asrh v2 --help. Bản này chỉ chạy fixture tổng hợp.
