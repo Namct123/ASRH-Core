@@ -36,8 +36,37 @@ class Queue(Project):
     def jobs(self):
         return [dict(r) for r in self.sql("SELECT * FROM jobs ORDER BY id")]
 
+    def verify(self):
+        if not self.db.in_transaction:
+            with self.transaction():
+                return self.verify()
+        receipt = super().verify()
+        jobs = self.jobs()
+        p = self.json(self.last("project")["payload"]["artifacts"]["protocol"])
+        started = any(e["name"]=="DEVELOPMENT" for e in self.events("stage"))
+        if len(jobs) != (len(p["cases"]) if started else 0):
+            raise ValueError("Queue length mismatch")
+        reservations, results = {}, {}
+        for e in self.events("reservation"):
+            reservations.setdefault(e["payload"]["job"], []).append(e)
+        for e in self.events("result"):
+            i = e["payload"]["job"]
+            if i in results or e["name"] != reservations[i][-1]["name"]:
+                raise ValueError("Duplicate or stale result")
+            results[i] = e["payload"]["artifacts"]["raw"]
+        for i, j in enumerate(jobs):
+            attempts = reservations.get(i, [])
+            last = attempts[-1] if attempts else None
+            if (i != j["id"] or j["seed"] != p["cases"][i]["seed"]
+                    or len(attempts) != j["tries"] or j["attempt"] != (last["name"] if last else None)
+                    or (last and last["payload"]["owner"] != j["owner"])
+                    or (j["status"] == "COMPLETED") != (i in results)
+                    or j["result"] != results.get(i)):
+                raise ValueError("Queue differs from ledger")
+        return receipt
+
     def spent(self):
-        return self.sql("SELECT coalesce(sum(tries),0) FROM jobs").fetchone()[0] * self.frozen()["timeout"]
+        return self.sql("SELECT count(*) FROM journal WHERE kind='reservation'").fetchone()[0] * self.frozen()["timeout"]
 
     def _recover(self, p):
         now = self.clock()
@@ -48,7 +77,8 @@ class Queue(Project):
         retry = reason in ("lease_expired", "infrastructure", "interrupted") and row["tries"] <= p["retries"]
         status = "RETRY_PENDING" if retry else "FAILED"
         self.sql("UPDATE jobs SET status=? WHERE id=?", (status, row["id"]))
-        self.record("failure", row["attempt"], parents=[self.last("stage")["digest"]],
+        receipt = self.sql("SELECT digest FROM journal WHERE kind='reservation' AND name=?", (row["attempt"],)).fetchone()
+        self.record("failure", row["attempt"], parents=[receipt[0]],
                     job=row["id"], reason=reason, status=status)
         if not retry and self.stage == "DEVELOPMENT":
             self.transition("FAILED", reason)
@@ -65,6 +95,8 @@ class Queue(Project):
                               ORDER BY tries,id LIMIT 1""").fetchone()
             if not row:
                 return None
+            if self.sql("SELECT 1 FROM journal WHERE kind='result' AND json_extract(payload,'$.job')=?", (row["id"],)).fetchone():
+                raise ValueError("Job already applied")
             cost = p["timeout"]
             if self.spent() + cost > p["budget"]["cpu"]:
                 if not self.sql("SELECT 1 FROM jobs WHERE status IN ('RUNNING','CHECKPOINTED')").fetchone():
@@ -95,7 +127,9 @@ class Queue(Project):
         if (row and row["attempt"] == a.attempt and row["owner"] == a.owner
                 and row["status"] in ("RUNNING", "CHECKPOINTED")
                 and row["expires"] > self.clock() and self.stage == "DEVELOPMENT"):
-            return row
+            link = self.sql("SELECT digest FROM journal WHERE kind='reservation' AND name=?", (a.attempt,)).fetchone()
+            if link and link[0] == a.receipt:
+                return row
         return None
 
     def heartbeat(self, a):
@@ -127,6 +161,11 @@ class Queue(Project):
         with self.transaction():
             r = self._live(a)
             if not r:
+                current = self.sql("SELECT * FROM jobs WHERE id=?", (a.job,)).fetchone()
+                if (failure == "timeout" and current and current["attempt"] == a.attempt
+                        and current["status"] in ("RUNNING","CHECKPOINTED") and self.stage=="DEVELOPMENT"):
+                    self._failure(self.frozen(), current, "timeout")
+                    return False
                 self.record("rejected", a.attempt, parents=[self.last("stage")["digest"]],
                             job=a.job, reason="stale or duplicate")
                 return False

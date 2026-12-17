@@ -1,0 +1,60 @@
+"""Render only verified numerical results. Do not interpolate arbitrary TeX."""
+import json
+import shutil
+import subprocess
+
+from ..ledger import encode
+from .store import uid
+from .view import snapshot
+
+
+def build(q, pdf=True):
+    s = snapshot(q)
+    if not s["metrics"] or s["stage"] != "DEVELOPMENT_REVIEW":
+        raise ValueError("No reviewed numerical inputs")
+    if q.events("replay") and q.last("replay")["name"] != "MATCH":
+        raise ValueError("Replay failed")
+    q.frozen()
+    out = q.root / ("report-" + uid())
+    out.mkdir()
+    label = "SYNTHETIC DEMONSTRATION / NOT SCIENTIFIC EVIDENCE"
+    rows = [(m["c"], m["terminal_m"], m["max_error_m"]) for m in s["metrics"]]
+    (out/"report.json").write_bytes(encode(s))
+    (out/"metrics.csv").write_text("c_Ns_per_m,terminal_m,max_error_m\n"+"".join(
+        f"{c},{x},{e}\n" for c,x,e in rows))
+    (out/"report.md").write_text(f'# {label}\n\n{s["question"]}\n\n{s["decision"]}\n\nSee metrics.csv. Virtual only.',encoding="utf-8")
+    bars = "".join(f'<text x="8" y="{i*32+26}">{c:g}</text><rect x="70" y="{i*32+8}" width="{400*x}" height="22" fill="#176955"/><text x="{80+400*x}" y="{i*32+26}">{x:.6f} m</text>' for i,(c,x,e) in enumerate(rows))
+    (out/"terminal.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="620" height="{32*len(rows)+40}"><title>Virtual terminal magnitude (m), damping (N s/m)</title>{bars}<text x="8" y="{32*len(rows)+26}">Synthetic | damping (N s/m) vs terminal magnitude (m)</text></svg>')
+    table = "\n".join(f"{c:g} & {x:.8f} & {e:.5g} "+r"\\" for c,x,e in rows)
+    tex = r"""\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Courier New}
+\begin{document}
+\noindent\small SYNTHETIC DEMONSTRATION\\NOT SCIENTIFIC EVIDENCE
+\section*{Virtual oscillator}
+Unit mass, k = 4 N/m. Compare final displacement magnitude
+against the registered baseline. RK4 versus the analytical solution.
+Deterministic trajectories, no independent replication or confidence interval.
+\begin{center}\begin{tabular}{rrr}
+c (N s/m)& Final magnitude (m)& Max error (m)\\ \hline
+""" + table + r"""
+\end{tabular}\end{center}
+Development decision: """ + s["decision"].replace("_",r"\_") + r""".
+Human review required. No physical inference.\\
+Ledger head: \texttt{""" + s["integrity"]["journal_head"][:24] + r"""}.
+\end{document}"""
+    (out/"report.tex").write_text(tex)
+    status = "NOT_RUN"
+    if pdf and shutil.which("tectonic"):
+        proc = subprocess.run(["tectonic","-C","--untrusted","--keep-logs","report.tex"],cwd=out,
+                              timeout=60,capture_output=True)
+        status = "BUILT" if not proc.returncode and (out/"report.pdf").exists() else "FAILED"
+    elif pdf:
+        status = "BLOCKED"
+    with q.transaction():
+        q.verify()
+        q.record("report", status, {f.name:q.put(f.read_bytes()) for f in out.iterdir() if f.suffix != ".log"},
+                 [q.last("decision")["digest"]], figure=dict(units="m", script="report.py",
+                    source=q.last("metrics")["payload"]["artifacts"]["metrics"]))
+    return dict(directory=str(out), pdf=status)

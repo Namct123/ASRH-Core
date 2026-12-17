@@ -57,3 +57,7 @@ class Foundation(Fixture):
     def test_missing_dependency(self):
         self.p["dependencies"].append("absent_library")
         self.assertIn("dependency/hardware/path", preflight(self.p)["preflight_report.json"]["errors"])
+
+    def test_token_cap(self):
+        self.p["budget"]["tokens"] = 1
+        self.assertIn("budget",preflight(self.p)["preflight_report.json"]["errors"])

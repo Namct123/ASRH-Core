@@ -29,7 +29,9 @@ def location(workspace, project):
 
 def environment():
     return dict(python=platform.python_version(), platform=platform.platform(),
-                code={x.name: digest(x.read_bytes()) for x in Path(__file__).parent.glob("*.py")})
+                code={x.name: digest(x.read_bytes()) for x in [
+                    *Path(__file__).parent.glob("*.py"), Path(__file__).parents[1]/"lab.py",
+                    Path(__file__).parents[1]/"ledger.py"]})
 
 
 class Project(Ledger):
@@ -93,17 +95,23 @@ class Project(Ledger):
             raise ValueError("Immutable registration")
         reports = preflight(p)
         report = reports["preflight_report.json"]
-        for name, data in reports.items():
-            (self.root / name).write_bytes(data.encode() if isinstance(data, str) else encode(data))
         with self.transaction():
             if self.events():
                 raise ValueError("Immutable registration")
-            refs = {name: self.put((self.root / name).read_bytes()) for name in reports}
+            refs = {name: self.put(data.encode() if isinstance(data,str) else encode(data))
+                    for name,data in reports.items()}
+            for name in reports:
+                (self.root/name).write_bytes(self.get(refs[name]))
             refs["protocol"] = self.object(p)
             refs["environment"] = self.object(environment())
             valid = report["status"] == "PASS"
             if valid:
                 refs["constitution"] = self.object(constitution(p, domain))
+                refs["profile"] = self.object(dict(project_id=self.project, name=self.project, owner=owner,
+                    description="Synthetic development",research_question=p["question"],research_domain=domain,
+                    objectives=[p["criterion"]],hypotheses=[p["hypothesis"]],primary_metrics=list(p["metrics"])[:1],
+                    secondary_metrics=list(p["metrics"])[1:],constraints=["virtual","offline"],budget=p["budget"],
+                    protocol_version=refs["protocol"],code_version=refs["environment"],evidence_root=self.project))
             origin = self.record("project", self.project, refs, domain=domain, owner=owner,
                                  preflight=report["status"])
             self.record("stage", "PREFLIGHT" if valid else "HOLD", parents=[origin],

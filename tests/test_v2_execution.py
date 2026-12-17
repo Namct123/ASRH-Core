@@ -109,3 +109,19 @@ with s.transaction():
         (s.root / "objects" / key[:2] / key).write_bytes(b"{}")
         with self.assertRaises(ValueError):
             s.claim()
+
+    def test_projected_state(self):
+        s = self.start()
+        a = s.claim()
+        s.submit(a,simulate(a.request))
+        with s.transaction():
+            s.sql("UPDATE jobs SET tries=0")
+        with self.assertRaises(ValueError):
+            s.verify()
+
+    def test_environment(self):
+        s = self.start()
+        with patch("asrh.v2.store.environment",return_value={}):
+            with self.assertRaises(ValueError):
+                s.claim()
+        self.assertFalse(s.events("reservation"))

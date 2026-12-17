@@ -14,6 +14,9 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv:
         command = argv[0]
+        if command == "v2":
+            from .v2.cli import main as v2_main
+            return v2_main(argv[1:])
         if (command in {"workflow", "research", "experiment", "study", "evidence", "literature", "library", "--workspace"}
                 or command.startswith("--workspace=")):
             from .workflows.cli import main as workflow_main
@@ -22,6 +25,7 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(prog="asrh")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("v2", help="Local persistent research runtime")
     commands.add_parser("workflow", help="Open the local-first research and simulation command groups")
     prepare = commands.add_parser("freeze", help="Freeze a development protocol, worker and input")
     for name in ("directory", "protocol", "worker", "input"):
