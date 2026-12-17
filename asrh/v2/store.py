@@ -132,7 +132,7 @@ class Project(Ledger):
                 allowed.add(NEXT[old])
             if target not in allowed:
                 raise ValueError("DENY transition")
-            if target == "PROTOCOL_LOCKED":
+            if old == "PREFLIGHT" and target == "PROTOCOL_LOCKED":
                 p = self.frozen()
                 if policy("lock", old) != "ALLOW" or preflight(p)["preflight_report.json"]["status"] != "PASS":
                     raise ValueError("HOLD")
@@ -173,4 +173,3 @@ class Project(Ledger):
                 result[item] = events[item]
                 pending.extend(events[item]["payload"]["parents"])
         return result
-
