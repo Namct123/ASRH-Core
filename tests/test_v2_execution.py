@@ -125,3 +125,17 @@ with s.transaction():
             with self.assertRaises(ValueError):
                 s.claim()
         self.assertFalse(s.events("reservation"))
+
+    def test_heartbeat_lost_at_deadline(self):
+        q = self.start()
+        q.clock = lambda: 100
+        a = q.claim()
+        q.clock = lambda: 102
+        self.assertTrue(q.heartbeat(a))
+        q.clock = lambda: 105
+        self.assertFalse(q.heartbeat(a))
+        self.assertFalse(q.submit(a, failure="interrupted"))
+        self.assertEqual(q.last("failure")["payload"]["reason"],"timeout")
+        self.assertEqual(q.stage,"FAILED")
+        self.assertFalse(q.submit(a, failure="interrupted"))
+        self.assertEqual(len(q.events("failure")),1)

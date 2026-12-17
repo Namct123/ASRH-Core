@@ -225,7 +225,11 @@ class Queue(Project):
             r = self._live(a)
             if not r:
                 current = self.sql("SELECT * FROM jobs WHERE id=?", (a.job,)).fetchone()
-                if (failure == "timeout" and current and current["attempt"] == a.attempt
+                # A heartbeat can lose the lease at the wall deadline just before
+                # the monotonic timeout fires. Retain that attempt's failure.
+                timed_out = failure == "timeout" or (
+                    failure == "interrupted" and current and self.clock() >= current["deadline"])
+                if (timed_out and current and current["attempt"] == a.attempt and current["owner"] == a.owner
                         and current["status"] in ("RUNNING","CHECKPOINTED") and self.stage=="DEVELOPMENT"):
                     self._failure(self.frozen(), current, "timeout")
                     return False
