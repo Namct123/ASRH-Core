@@ -41,6 +41,9 @@ def analyze(q):
         p = q.frozen()
         if q.events("decision"):
             return q.last("decision")
+        if q.stage == "DEVELOPMENT" and p["schema"] == 2:
+            from .inference import analyze_units
+            return analyze_units(q,p)
         if q.stage != "DEVELOPMENT" or p["worker"] != "oscillator":
             raise ValueError("Not an active virtual experiment")
         results = sorted(q.events("result"), key=lambda e:e["payload"]["job"])

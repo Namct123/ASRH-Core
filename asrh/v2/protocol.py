@@ -4,7 +4,7 @@ import io
 import math
 import sys
 
-DOMAINS = ("robotics", "mechanical", "physics-ml", "digital-twin", "control", "statistics", "computational")
+DOMAINS = ("ai", "energy", "computer-science", "robotics", "mechanical", "physics-ml", "digital-twin", "control", "statistics", "computational")
 WORKERS = {"oscillator": {"terminal_m": "m", "max_error_m": "m"}, "identity": {"seed": "1"}}
 
 
@@ -13,7 +13,7 @@ def constitution(p, domain):
         raise ValueError("Unknown domain")
     return dict(schema=1, scope=domain, question=p["question"], methods=[p["worker"]],
                 excluded=["physical", "sealed"], baseline=p["baseline"], metrics=p["metrics"],
-                validation=p["criterion"], data="synthetic only", budget=p["budget"],
+                validation=p["criterion"], data="synthetic only" if p["synthetic"] else "local development", budget=p["budget"],
                 automation=["development"], approval=["change scope", "evaluation", "publication"],
                 stop=["budget", "integrity", "failure"], publication=False)
 
@@ -29,6 +29,9 @@ def policy(action, stage):
 
 
 def preflight(p):
+    if isinstance(p,dict) and p.get("schema") == 2:
+        from .experiment import reports
+        return reports(p)
     errors = []
     matrix = io.StringIO()
     writer = csv.writer(matrix)

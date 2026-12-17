@@ -50,7 +50,7 @@ def wait_sample(proc, seconds):
         time.sleep(min(.01, remaining))
 
 
-def supervise(command, data, timeout, renew):
+def supervise(command, data, timeout, renew, cwd=None):
     start = time.monotonic()
     deadline = start + timeout
     peak = cpu = None
@@ -59,7 +59,7 @@ def supervise(command, data, timeout, renew):
         source.write(data)
         source.seek(0)
         with subprocess.Popen(command, stdin=source, stdout=output, stderr=subprocess.DEVNULL,
-                              env=child_environment()) as proc:
+                              env=child_environment(), cwd=cwd) as proc:
             try:
                 while True:
                     remaining = deadline - time.monotonic()
@@ -96,4 +96,4 @@ def supervise(command, data, timeout, renew):
             usage = dict(cpu_seconds=cpu, peak_rss_bytes=peak, wall_seconds=elapsed,
                          source="Win32" if os.name == "nt" else "wait4",
                          exit_code=proc.returncode)
-            return output.read(), failure, usage
+            return output.read(4*1024*1024+1), failure, usage

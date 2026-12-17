@@ -30,6 +30,8 @@ def snapshot(q):
         return dict(project=q.project, question=p.get("question",""), stage=q.stage,
                     next=ACTIONS.get(q.stage,"inspect"), reason=q.last("stage")["payload"]["reason"],
                     preflight=origin["payload"]["preflight"], protocol=origin["payload"]["artifacts"]["protocol"],
+                    worker_source=origin["payload"]["artifacts"].get("worker_source"),
+                    synthetic=p.get("synthetic",True),
                     jobs=jobs, completed=sum(j["status"]=="COMPLETED" for j in jobs),
                     failed=sum(j["status"]=="FAILED" for j in jobs), failures=len(q.events("failure")),
                     last_checkpoint=next((e["digest"] for e in reversed(events) if e["kind"]=="checkpoint"),None),
@@ -52,7 +54,13 @@ def page(s):
                   ("Lượt đo CPU", f'{s["measured_attempts"]} / {s["reserved_attempts"]}'),
                   ("Heartbeat", s["heartbeats"])])
     blocks = "".join(f"<article>{k}<b>{v}</b></article>" for k,v in cards)
-    bars = "".join(f'<p>c = {m["c"]} N·s/m &nbsp; <meter min="0" max="1" value="{m["terminal_m"]}"></meter> {m["terminal_m"]:.6f} m</p>' for m in s["metrics"])
+    stats = s["metrics"] if isinstance(s["metrics"],dict) else None
+    bars = "" if stats else "".join(f'<p>c = {m["c"]} N·s/m &nbsp; <meter min="0" max="1" value="{m["terminal_m"]}"></meter> {m["terminal_m"]:.6f} m</p>' for m in s["metrics"])
+    summary = ""
+    if stats:
+        summary = (f'<h3>{escape(stats["metric"])} · {escape(stats["unit"])}</h3>'
+                   f'<p>Chênh lệch {stats["effect"]:.6g} · CI {stats["plan"]["confidence"]:.0%} '
+                   f'{stats["ci"]} · p = {stats["p_value"]:.6g}</p>')
     return f"""<!doctype html><html lang="vi"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="10"><title>ASRH · {s["project"]}</title>
 <style>body{{margin:5% auto;padding:0 5%;max-width:1040px;background:#f4f7f8;color:#152c40;font:16px/1.55 system-ui}}
@@ -62,10 +70,10 @@ article,main,details{{background:white;padding:20px;border:1px solid #d6e1e4;bor
 b{{display:block;font-size:26px}}meter{{width:45%;height:22px}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
 small{{color:#855116}} h1{{line-height:1.2}}summary{{cursor:pointer}}</style>
 <header>ASRH &nbsp; / &nbsp; {s["project"]} &nbsp; · &nbsp; LOCAL</header>
-<h1>{escape(str(s["question"]))}</h1><small>SYNTHETIC DEMONSTRATION · NOT SCIENTIFIC EVIDENCE</small>
+<h1>{escape(str(s["question"]))}</h1><small>{"SYNTHETIC DEMONSTRATION · NOT SCIENTIFIC EVIDENCE" if s["synthetic"] else "LOCAL DEVELOPMENT · EXPLORATORY"}</small>
 <p>{s["stage"]} · {escape(s["reason"])} → {s["next"]}</p><section>{blocks}</section>
 <main>Kiểm tra giao thức · {s["preflight"]} &nbsp; / &nbsp; Kết quả · {s["decision"] or "—"}
-{"<h3>Độ lớn chuyển vị cuối (m)</h3>" if bars else ""}{bars}</main>
+{"<h3>Độ lớn chuyển vị cuối (m)</h3>" if bars else ""}{bars}{summary}</main>
 <details><summary>Job, checkpoint và bằng chứng đã kiểm tra</summary><pre>{escape(json.dumps(s,indent=2))}</pre></details></html>"""
 
 

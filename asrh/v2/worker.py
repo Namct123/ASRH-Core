@@ -48,11 +48,25 @@ def main():
     if len(sys.argv) == 1:
         print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False))
         return
-    path, attempt = sys.argv[1:]
+    path, attempt, *custom = sys.argv[1:]
     with execution_guard(path) as db:
         if db.execute("SELECT attempt FROM active").fetchone() != (attempt,):
             raise SystemExit(2)
-        print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False), flush=True)
+        if custom:
+            import hashlib
+            from pathlib import Path
+            source, expected = custom
+            code = Path(source).read_bytes()
+            if hashlib.sha256(code).hexdigest() != expected:
+                raise SystemExit(3)
+            sys.argv = ["worker.py"]
+            import types
+            module = types.ModuleType("__main__")
+            module.__file__ = "worker.py"
+            sys.modules["__main__"] = module
+            exec(compile(code, "worker.py", "exec", dont_inherit=True), module.__dict__)
+        else:
+            print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False), flush=True)
 
 
 if __name__ == "__main__":

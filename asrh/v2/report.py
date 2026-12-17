@@ -1,5 +1,5 @@
 """Render only verified numerical results. Do not interpolate arbitrary TeX."""
-import json
+import csv
 import shutil
 import subprocess
 
@@ -17,7 +17,43 @@ def build(q, pdf=True):
     q.frozen()
     out = q.root / ("report-" + uid())
     out.mkdir()
-    label = "SYNTHETIC DEMONSTRATION / NOT SCIENTIFIC EVIDENCE"
+    label = ("SYNTHETIC DEMONSTRATION / NOT SCIENTIFIC EVIDENCE" if s["synthetic"]
+             else "LOCAL DEVELOPMENT / EXPLORATORY")
+    if isinstance(s["metrics"],dict):
+        tex = statistics_report(out,s,label)
+    else:
+        tex = oscillator_report(out,s,label)
+    return finish(q,out,tex,pdf)
+
+
+def statistics_report(out,s,label):
+    m = s["metrics"]
+    (out/"report.json").write_bytes(encode(s))
+    with (out/"metrics.csv").open("w",newline="") as f:
+        writer = csv.writer(f)
+        keys = ["metric","unit","effect","p_value","decision"]
+        writer.writerow(keys+["ci_low","ci_high"])
+        writer.writerow([m[k] for k in keys]+m["ci"])
+    units = (f'{m["baseline"]["n"]} independent pairs.' if m["plan"]["design"] == "paired"
+             else f'Independent groups of {m["baseline"]["n"]} and {m["candidate"]["n"]} units.')
+    lines = [label, units,
+             f'Baseline mean {m["baseline"]["mean"]:.8g}. Candidate mean {m["candidate"]["mean"]:.8g}.',
+             f'Mean difference (candidate minus baseline): {m["effect"]:.8g} {m["unit"]}',
+             f'Bootstrap interval ({m["plan"]["confidence"]:.2%}): [{m["ci"][0]:.8g}, {m["ci"][1]:.8g}]',
+             f'Permutation test: {m["method"]}, {m["plan"]["alternative"]}, p = {m["p_value"]:.8g}',
+             f'Alpha = {m["plan"]["alpha"]:.6g}. Decision: {m["decision"]}.',
+             'Review exchangeability and independence before interpretation.']
+    (out/"report.md").write_text("\n\n".join(lines),encoding="utf8")
+    body = "\\par\n".join(lines).replace("_",r"\_").replace("%",r"\%")
+    return (r"""\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\begin{document}
+\section*{""" + m["metric"].replace("_",r"\_") + " / " + m["plan"]["design"] +
+            "}\n" + body + "\n" + r"\end{document}")
+
+
+def oscillator_report(out,s,label):
     rows = [(m["c"], m["terminal_m"], m["max_error_m"]) for m in s["metrics"]]
     (out/"report.json").write_bytes(encode(s))
     (out/"metrics.csv").write_text("c_Ns_per_m,terminal_m,max_error_m\n"+"".join(
@@ -44,6 +80,10 @@ Development decision: """ + s["decision"].replace("_",r"\_") + r""".
 Human review required. No physical inference.\\
 Ledger head: \texttt{""" + s["integrity"]["journal_head"][:24] + r"""}.
 \end{document}"""
+    return tex
+
+
+def finish(q,out,tex,pdf):
     (out/"report.tex").write_text(tex)
     status = "NOT_RUN"
     if pdf and shutil.which("tectonic"):
@@ -55,6 +95,6 @@ Ledger head: \texttt{""" + s["integrity"]["journal_head"][:24] + r"""}.
     with q.transaction():
         q.verify()
         q.record("report", status, {f.name:q.put(f.read_bytes()) for f in out.iterdir() if f.suffix != ".log"},
-                 [q.last("decision")["digest"]], figure=dict(units="m", script="report.py",
+                 [q.last("decision")["digest"]], figure=None if not (out/"terminal.svg").exists() else dict(units="m", script="report.py",
                     source=q.last("metrics")["payload"]["artifacts"]["metrics"]))
     return dict(directory=str(out), pdf=status)

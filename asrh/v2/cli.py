@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 
 from .assurance import analyze
+from .experiment import strict_json, check_source
 from .extensions import advise, skills, plugins
 from .demo import demo, package
 from .protocol import DOMAINS, preflight
@@ -22,7 +23,7 @@ COMMANDS = {"project":"create list status export pause resume archive", "workflo
             "protocol":"validate preflight lock", "jobs":"list status", "worker":"start status",
             "recovery":"inspect resume", "evidence":"verify trace", "budget":"status",
             "agents":"list advise", "plugins":"list", "skills":"list", "benchmark":"run", "report":"build", "analysis":"run", "reproduction":"export",
-            "demo":"", "dashboard":"", "version":"", "doctor":""}
+            "experiment":"run", "demo":"", "dashboard":"", "version":"", "doctor":""}
 
 
 def dispatch(a):
@@ -49,9 +50,19 @@ def dispatch(a):
     if group == "project" and action == "list":
         return sorted(f.parent.name for f in path.parent.glob("*/v2"))
     if group == "protocol" and action != "lock":
-        return preflight(json.loads(a.file.read_bytes()))
-    if group == "demo":
-        result = demo(root, project, a.file)
+        protocol = strict_json(a.file.read_bytes())
+        report = preflight(protocol)
+        if a.worker and protocol.get("schema") == 2:
+            check_source(a.worker.read_bytes())
+        return report
+    if group in ("demo","experiment"):
+        source = None
+        if group == "experiment":
+            if not a.worker or not a.trusted_python:
+                raise ValueError("Review worker and supply --worker PATH --trusted-python")
+            source = a.worker.read_bytes()
+            check_source(source)
+        result = demo(root, project, a.file, source, a.trusted_python, a.domain)
         with closing(Queue(root,project)) as q:
             return dict(result, report=build(q))
     if group == "benchmark":
@@ -66,10 +77,16 @@ def dispatch(a):
             return {}
     create = group == "project" and action == "create"
     if create:
-        data = json.loads(a.file.read_bytes())
+        data = strict_json(a.file.read_bytes())
+        source = a.worker.read_bytes() if a.worker else None
+        if not isinstance(data,dict):
+            raise ValueError("Protocol must be an object")
+        if data.get("schema") == 2:
+            check_source(source)
     with closing(Queue(root, project, create)) as q:
         if create:
-            return q.register(data, a.domain)
+            return q.register(data, a.domain, source=source)
+        q.trusted_python = a.trusted_python
         if group == "agents":
             return advise(q)
         if group == "evidence":
@@ -79,7 +96,10 @@ def dispatch(a):
         if group == "reproduction":
             return str(package(q))
         if group == "analysis":
-            return analyze(q)
+            decision = analyze(q)
+            if q.frozen()["schema"] == 2:
+                return dict(decision, statistics=q.json(q.last("metrics")["payload"]["artifacts"]["metrics"]))
+            return decision
         if group == "project" and action == "export":
             q.verify()
             return q.events()
@@ -105,6 +125,8 @@ def main(argv):
     parser.add_argument("--file", type=Path, default=Path("examples/v2/oscillator.json"))
     parser.add_argument("--json", action="store_true", help="JSON is the default")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--worker", type=Path, help="Freeze a trusted single-file Python worker")
+    parser.add_argument("--trusted-python", action="store_true", help="Allow execution of the reviewed frozen Python worker")
     parser.add_argument("--event")
     parser.add_argument("--limit",type=int,default=512)
     parser.add_argument("--port",type=int,default=8766)

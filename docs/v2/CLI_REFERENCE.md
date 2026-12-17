@@ -21,3 +21,5 @@ Tiền tố python -m asrh v2. JSON mặc định. --dry-run chỉ xem đường
 - dashboard
 - version
 - doctor
+
+- experiment run --file PROTOCOL --worker WORKER --trusted-python --project ID. Xem [P2.1](CUSTOM_EXPERIMENTS.md).

@@ -90,11 +90,14 @@ class Project(Ledger):
     def stage(self):
         return self.last("stage")["name"]
 
-    def register(self, p, domain="computational", owner="local"):
+    def register(self, p, domain="computational", owner="local", *, source=None):
         if self.events():
             raise ValueError("Immutable registration")
         reports = preflight(p)
         report = reports["preflight_report.json"]
+        if report["status"] == "PASS" and p["schema"] == 2:
+            from .experiment import check_source
+            check_source(source)
         with self.transaction():
             if self.events():
                 raise ValueError("Immutable registration")
@@ -106,11 +109,13 @@ class Project(Ledger):
             refs["environment"] = self.object(environment())
             valid = report["status"] == "PASS"
             if valid:
+                if p["schema"] == 2:
+                    refs["worker_source"] = self.put(source)
                 refs["constitution"] = self.object(constitution(p, domain))
                 refs["profile"] = self.object(dict(project_id=self.project, name=self.project, owner=owner,
-                    description="Synthetic development",research_question=p["question"],research_domain=domain,
+                    description="Synthetic development" if p["synthetic"] else "Local development",research_question=p["question"],research_domain=domain,
                     objectives=[p["criterion"]],hypotheses=[p["hypothesis"]],primary_metrics=list(p["metrics"])[:1],
-                    secondary_metrics=list(p["metrics"])[1:],constraints=["virtual","offline"],budget=p["budget"],
+                    secondary_metrics=list(p["metrics"])[1:],constraints=["virtual","offline"] if p["synthetic"] else ["development","offline"],budget=p["budget"],
                     protocol_version=refs["protocol"],code_version=refs["environment"],evidence_root=self.project))
             origin = self.record("project", self.project, refs, domain=domain, owner=owner,
                                  preflight=report["status"])
@@ -124,6 +129,8 @@ class Project(Ledger):
         if meta["project"] != self.project or self.json(refs["environment"]) != environment():
             raise ValueError("Project/code/environment mismatch")
         p = self.json(refs["protocol"])
+        if p["schema"] == 2:
+            self.get(refs["worker_source"])
         if self.json(refs["constitution"]) != constitution(p, meta["domain"]):
             raise ValueError("Constitution mismatch")
         return p

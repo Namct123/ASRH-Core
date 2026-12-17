@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
+from .experiment import strict_json, valid_output
 import time
 
 from .monitor import supervise
@@ -24,6 +26,8 @@ class Attempt:
 
 def inputs(p, i):
     case = p["cases"][i]
+    if p["schema"] == 2:
+        return dict(case)
     req = dict(worker=p["worker"], seed=case["seed"])
     if p["worker"] == "oscillator":
         req.update(c=case["c"], steps=p["steps"], dt=p["duration"]/p["steps"])
@@ -32,6 +36,7 @@ def inputs(p, i):
 
 class Queue(Project):
     clock = staticmethod(time.time)
+    trusted_python = False
 
     def jobs(self):
         return [dict(r) for r in self.sql("SELECT * FROM jobs ORDER BY id")]
@@ -76,6 +81,9 @@ class Queue(Project):
                     or (j["status"] == "COMPLETED") != (i in results)
                     or j["result"] != results.get(i)):
                 raise ValueError("Queue differs from ledger")
+        if isinstance(p,dict) and p.get("schema") == 2 and self.events("decision"):
+            from .inference import verify_statistics
+            verify_statistics(self,p)
         return receipt
 
     def spent(self):
@@ -132,6 +140,8 @@ class Queue(Project):
             if self.stage != "DEVELOPMENT":
                 return None
             p = self.frozen()
+            if p["schema"] == 2 and not self.trusted_python:
+                raise ValueError("Review frozen code first, then supply --trusted-python")
             self._recover(p)
             if policy("development", self.stage) != "ALLOW":
                 return None
@@ -150,6 +160,8 @@ class Queue(Project):
             req = inputs(p, job)
             bindings = self.last("project")["payload"]["artifacts"]
             refs = dict(input=self.object(req), protocol=bindings["protocol"], environment=bindings["environment"])
+            if p["schema"] == 2:
+                refs["worker_source"] = bindings["worker_source"]
             if row["checkpoint"]:
                 cp = self.json(row["checkpoint"])
                 if (cp["bindings"] != refs or cp["job"] != job or cp["attempt"] != row["attempt"]
@@ -205,7 +217,7 @@ class Queue(Project):
     def submit(self, a, rows=None, failure=None):
         return self._finish(a, rows, failure, None)
 
-    def _finish(self, a, rows, failure, usage):
+    def _finish(self, a, rows, failure, usage, stdout=None):
         with self.transaction():
             parents = [a.receipt]
             if usage is not None:
@@ -221,12 +233,20 @@ class Queue(Project):
                             job=a.job, reason="stale or duplicate")
                 return False
             p = self.frozen()
+            if p["schema"] == 2:
+                if stdout is not None:
+                    parents.append(self.record("worker_output", a.attempt, {"stdout":self.put(stdout)},
+                                               [a.receipt],job=a.job))
+                if not failure and (usage is None or stdout is None):
+                    raise ValueError("Missing supervised Python output")
             if failure:
                 if failure not in ("infrastructure", "interrupted", "scientific", "timeout"):
                     raise ValueError("Unknown failure")
                 self._failure(p, r, failure)
                 return False
-            if encode(rows) != encode(simulate(inputs(p, a.job))):
+            valid = (valid_output(p, a.job, rows) if p["schema"] == 2
+                     else encode(rows) == encode(simulate(inputs(p, a.job))))
+            if not valid:
                 self.record("invalid", a.attempt, {"raw": self.object(rows)}, [a.receipt])
                 self._failure(p, r, "scientific")
                 return False
@@ -256,16 +276,31 @@ class Queue(Project):
             if not row:
                 return False
             arm(self.guard_path(a.job), a.attempt)
-        usage = rows = None
+        usage = rows = output = None
         try:
-            output, failure, usage = supervise(
-                self.command(a), encode(a.request), row["deadline"] - self.clock(),
-                lambda: self.heartbeat(a))
+            command = self.command(a)
+            key = self.last("project")["payload"]["artifacts"].get("worker_source")
+            with tempfile.TemporaryDirectory() as tmp:
+                if key:
+                    source = Path(tmp)/"worker.py"
+                    source.write_bytes(self.get(key))
+                    command.insert(2, "-S")
+                    command.extend([str(source), key])
+                output, failure, usage = supervise(
+                    command, encode(a.request), row["deadline"] - self.clock(),
+                    lambda: self.heartbeat(a), cwd=tmp)
+            if key and failure == "infrastructure" and usage["exit_code"] > 0:
+                failure = "scientific"
             if not failure:
-                rows = json.loads(output)
-        except (OSError, ValueError):
+                try:
+                    if len(output) > 4*1024*1024:
+                        raise ValueError("Oversized worker output")
+                    rows = strict_json(output)
+                except (ValueError, RecursionError):
+                    failure = "scientific"
+        except OSError:
             failure = "infrastructure"
-        return self._finish(a, rows, failure, usage)
+        return self._finish(a, rows, failure, usage, output)
 
     def resume(self, limit=512):
         """Wait for outstanding leases on restart, bounded by one protocol timeout."""

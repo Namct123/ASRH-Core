@@ -61,3 +61,7 @@ Bản public gồm framework, quy tắc, skills và ví dụ tổng hợp. Chưa
 ## ASRH 2.0 dev
 
 [Khởi động demo ngoại tuyến](docs/v2/GETTING_STARTED.md) · [Hướng dẫn](docs/v2/USER_GUIDE.md) · [Giới hạn](docs/v2/KNOWN_LIMITATIONS.md). Dùng python -m asrh v2 --help. Bản này chỉ chạy fixture tổng hợp.
+
+### Thực nghiệm Python P2.1
+
+[Hướng dẫn giao thức, worker và kiểm định](docs/v2/CUSTOM_EXPERIMENTS.md) · [Ví dụ máy học, nén dữ liệu và năng lượng](examples/p21/README.md). Chỉ cho phép thực thi Python đã kiểm tra.
