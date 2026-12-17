@@ -103,11 +103,18 @@ def audited(ledger,project):
     if events[-1]["kind"] == "human_review":
         decision = data.pop()
         events.pop()
+    full = data[0].get("engine") == "fulltext-v1"
     if (len(events)<2 or events[0]["kind"]!="topic" or events[-1]["kind"]!="review"
-            or any(e["kind"]!="search" for e in events[1:-1])):
+            or not full and any(e["kind"]!="search" for e in events[1:-1])):
         raise ValueError("Incomplete history")
     request, snapshots, plan = data[0],data[1:-1],data[-1]
-    if encode(design(request,snapshots)) != encode(plan):
+    if full:
+        from .deliberation import replay
+        expected = replay(request, events[1:-1], snapshots)
+        snapshots = []
+    else:
+        expected = design(request, snapshots)
+    if encode(expected) != encode(plan):
         raise ValueError("Proposal replay mismatch")
     key = events[-1]["digest"]
     if decision and (decision["review_hash"] != key or decision["protocol_hash"] != digest(encode(plan["protocol"]))):
@@ -155,6 +162,10 @@ def render(request,plan,key,snapshots):
     def safe(value):
         return "".join(("\\"+c if c in "\\`*_{}[]()<>#!|" else c)
                        for c in " ".join(value.split()))
+
+    if request["engine"] == "fulltext-v1":
+        from .deliberation import render_review
+        return render_review(request, plan, key, safe)
 
     lines = ["# Phiếu duyệt đề xuất nghiên cứu",safe(request["topic"]),plan["reason"],
              "Mã bản dự thảo",key,"## Phạm vi tìm kiếm"]

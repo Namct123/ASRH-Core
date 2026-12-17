@@ -50,24 +50,27 @@ def _installed(model):
     raise IntegrityError(f"Ollama model {model} is not installed as a local model")
 
 
-def respond(packet, model, receipt, *, schema):
+def respond(packet, model, receipt, *, schema, options=None):
     model = _canonical(model)
     model_digest = _installed(model)
-    options = {"num_ctx": 16384, "num_predict": 3200, "temperature": 0, "seed": 21}
+    options = options or {"num_ctx": 16384, "num_predict": 3200, "temperature": 0, "seed": 21}
     receipt.update(resolved_model=model, model_digest=model_digest, options=options, response_schema=schema)
+    context = (json.dumps(packet["context"], ensure_ascii=False, sort_keys=True)
+               if packet.get("unicode") else encode(packet["context"]).decode())
     response = _json("/api/chat", {
         "model": model, "format": schema, "stream": False, "options": options,
         "messages": [
             {"role": "system", "content": packet["instructions"]},
-            {"role": "user", "content": encode(packet["context"]).decode()},
+            {"role": "user", "content": context},
         ],
     }, timeout=240)
     receipt.update(done_reason=response.get("done_reason"), eval_count=response.get("eval_count"),
                    prompt_eval_count=response.get("prompt_eval_count"))
+    if isinstance(response.get("message"), dict):
+        receipt["raw_output"] = response["message"].get("content")
     if (response.get("done") is not True or response.get("done_reason") != "stop" or
         response.get("remote_host") or response.get("remote_model") or _canonical(response.get("model")) != model):
         raise IntegrityError("Ollama did not complete the request with the selected local model")
-    receipt["raw_output"] = response["message"]["content"]
     if _installed(model) != model_digest:
         raise IntegrityError("The local model tag changed during the request")
     return json.loads(receipt["raw_output"])

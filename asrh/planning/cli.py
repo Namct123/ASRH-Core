@@ -9,10 +9,13 @@ from .review import create, inspect_plan
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="asrh plan")
-    parser.add_argument("action",choices=["create","show","verify","trace","approve","reject","export"])
+    parser.add_argument("action",choices=["create","explore","reassess","show","verify","trace","approve","reject","export"])
     parser.add_argument("--project",required=True)
     parser.add_argument("--workspace",type=Path,default=Path(".asrh/v2"))
+    parser.add_argument("--from-project")
     parser.add_argument("--topic")
+    parser.add_argument("--full-text", type=Path, action="append")
+    parser.add_argument("--model")
     parser.add_argument("--catalog",type=Path)
     parser.add_argument("--profile",type=Path)
     parser.add_argument("--provider",choices=["local","both","crossref","openalex"],default="local")
@@ -23,7 +26,21 @@ def main(argv):
     parser.add_argument("--reason")
     args = parser.parse_args(argv)
     try:
-        if args.action == "create":
+        if args.action == "reassess":
+            from .deliberation import reassess
+            if args.topic or args.full_text or args.model or args.provider != "local" or args.catalog or args.profile:
+                raise ValueError("Reassessment uses only the recorded inputs")
+            result = reassess(args.workspace, args.project, args.from_project)
+        elif args.from_project:
+            raise ValueError("Use reassess with --from-project")
+        elif args.action == "explore":
+            from .deliberation import explore
+            if args.catalog or args.profile or args.provider != "local":
+                raise ValueError("Explore uses local documents without profiles")
+            result = explore(args.workspace, args.project, args.topic, args.full_text, args.model, args.cpu)
+        elif args.full_text or args.model:
+            raise ValueError("Use explore for local full texts and model")
+        elif args.action == "create":
             result = create(args.workspace,args.project,args.topic,args.provider,args.limit,
                             args.catalog,args.profile,args.cpu)
         else:
