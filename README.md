@@ -65,3 +65,7 @@ Bản public gồm framework, quy tắc, skills và ví dụ tổng hợp. Chưa
 ### Thực nghiệm Python P2.1
 
 [Hướng dẫn giao thức, worker và kiểm định](docs/v2/CUSTOM_EXPERIMENTS.md) · [Ví dụ máy học, nén dữ liệu và năng lượng](examples/p21/README.md). Chỉ cho phép thực thi Python đã kiểm tra.
+
+### Lập kế hoạch nghiên cứu P4.1
+
+Dùng python -m asrh plan create --project demo-ml --topic 'Phân loại mất cân bằng' để lập phiếu ngoại tuyến. [Hướng dẫn tìm tài liệu, phản biện và duyệt giao thức](docs/v2/RESEARCH_PLANNER.md).

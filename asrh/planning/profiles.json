@@ -1,0 +1,208 @@
+{
+  "imbalance": {
+    "aliases": [
+      "phân loại mất cân bằng",
+      "mất cân bằng lớp",
+      "phân loại dữ liệu mất cân bằng",
+      "imbalanced classification",
+      "class imbalance",
+      "imbalanced data"
+    ],
+    "query": "class imbalance resampling classification",
+    "anchors": [
+      [
+        "imbalance",
+        "imbalanced"
+      ],
+      [
+        "classification",
+        "resampling",
+        "oversampling"
+      ]
+    ],
+    "baseline": "Hồi quy logistic có trọng số nghịch tần suất lớp",
+    "candidate": "Cùng mô hình với lấy mẫu lặp lớp thiểu số thay cho trọng số",
+    "metric": "balanced_error",
+    "unit": "fraction",
+    "replication": "Một bộ dữ liệu nhị phân sinh độc lập gồm train, validation và test",
+    "control": "Cùng dữ liệu, ngân sách tối ưu và quy tắc chọn ngưỡng trên validation. Chỉ lấy mẫu lại trên train. Dùng trung bình tỷ lệ lỗi hai lớp trên test.",
+    "confound": "Lặp mẫu có thể chỉ làm tăng số lần cập nhật gradient. Khớp số lượt cập nhật và giữ nguyên cách chuẩn hóa.",
+    "input": {
+      "train": 2000,
+      "validation": 500,
+      "test": 2000,
+      "minority_fraction": 0.05,
+      "features": 10,
+      "distribution": "Gaussian classes, identity covariance, means +/-1 along first feature"
+    },
+    "options": [
+      {
+        "condition": "nhiễu nhãn bất đối xứng",
+        "query": "asymmetric label noise",
+        "terms": [
+          "label noise",
+          "noisy labels",
+          "nhiễu nhãn"
+        ],
+        "counterexample": "Nhãn sai ở lớp hiếm có thể bị nhân bản. Lặp kiểm tra với nhãn sạch để phân biệt cơ chế.",
+        "parameters": {
+          "minority_train_flip": 0.15
+        }
+      },
+      {
+        "condition": "dịch chuyển tỷ lệ lớp ở tập kiểm tra",
+        "query": "prior probability shift",
+        "terms": [
+          "prior shift",
+          "class distribution shift",
+          "dịch chuyển tỷ lệ"
+        ],
+        "counterexample": "Nếu phân phối có điều kiện giữ nguyên, tỷ lệ lớp có thể không ảnh hưởng đến lỗi cân bằng. Báo thêm lỗi từng lớp.",
+        "parameters": {
+          "test_minority_fraction": 0.15
+        }
+      }
+    ],
+    "alternative": "less"
+  },
+  "solar": {
+    "aliases": [
+      "bức xạ mặt trời",
+      "dự báo điện mặt trời",
+      "solar irradiance",
+      "solar forecasting",
+      "solar radiation forecast"
+    ],
+    "query": "solar irradiance forecasting smart persistence",
+    "anchors": [
+      [
+        "solar"
+      ],
+      [
+        "irradiance",
+        "persistence"
+      ]
+    ],
+    "baseline": "Duy trì giá trị bức xạ gần nhất",
+    "candidate": "Duy trì chỉ số trời quang rồi nhân bức xạ trời quang dự báo",
+    "metric": "daily_mae",
+    "unit": "W/m2",
+    "replication": "Một ngày mô phỏng độc lập, tổng hợp MAE trong ngày",
+    "control": "Dùng cùng chuỗi mây và mốc dự báo trước 15 phút. Chỉ dùng dữ liệu đến thời điểm dự báo. Giới hạn điểm đánh giá khi trời quang trên 100 W/m².",
+    "confound": "Dùng chung mô hình trời quang để sinh dữ liệu và dự báo sẽ ưu ái ứng viên. Tách mô hình sinh và mô hình dự báo.",
+    "input": {
+      "step_min": 5,
+      "horizon_min": 15,
+      "daylight_hours": 12,
+      "clear_peak": 900,
+      "sky_cutoff": 100,
+      "cloud_model": "two-state Markov transmission 0.3/0.9, initial state fair coin, switch probability 0.1 per step"
+    },
+    "options": [
+      {
+        "condition": "chuyển mây nhanh",
+        "query": "rapid cloud transitions",
+        "terms": [
+          "cloud transitions",
+          "rapid ramps",
+          "chuyển mây"
+        ],
+        "counterexample": "Khi mây đổi đột ngột cả hai mô hình đều có thể mất thông tin. So với chuỗi mây chậm cùng biên độ.",
+        "parameters": {
+          "switch_probability": 0.35,
+          "forecast_clear_bias": 0.05
+        }
+      },
+      {
+        "condition": "sai lệch mô hình trời quang theo giờ",
+        "query": "clear sky model bias",
+        "terms": [
+          "clear sky bias",
+          "model bias",
+          "sai lệch"
+        ],
+        "counterexample": "Sai số tỷ lệ cố định có thể triệt tiêu trong thương số. Dùng sai lệch biến thiên theo giờ và so với sai lệch cố định.",
+        "parameters": {
+          "bias_profile": "linear -10% at dawn to +10% at dusk"
+        }
+      }
+    ],
+    "alternative": "less"
+  },
+  "heat": {
+    "aliases": [
+      "phương trình nhiệt",
+      "dẫn nhiệt",
+      "truyền nhiệt",
+      "heat equation",
+      "heat conduction",
+      "heat diffusion"
+    ],
+    "query": "heat equation finite difference Crank Nicolson",
+    "anchors": [
+      [
+        "heat",
+        "thermal"
+      ],
+      [
+        "equation",
+        "conduction",
+        "difference"
+      ]
+    ],
+    "baseline": "Euler lùi với sai phân trung tâm",
+    "candidate": "Crank–Nicolson với cùng lưới và bước thời gian",
+    "metric": "temperature_rmse",
+    "unit": "K",
+    "replication": "Một trường nhiệt ban đầu sinh độc lập, một RMSE trên toàn lưới tại thời điểm cuối",
+    "control": "Thanh 1 m, biên Dirichlet đồng nhất. So với nghiệm chuỗi sin giải tích, dùng cùng bộ giải hệ ba đường chéo. Không tính nút lưới là mẫu độc lập.",
+    "confound": "Sai số không gian có thể che sai số thời gian. Kiểm tra độ nhạy khi tăng gấp đôi số khoảng lưới.",
+    "input": {
+      "length_m": 1,
+      "diffusivity_m2_s": 0.001,
+      "intervals": 80,
+      "dt_s": 1,
+      "final_s": 10,
+      "initial": "temperature deviation, independent uniform [-1,1] K amplitudes per sine mode"
+    },
+    "options": [
+      {
+        "condition": "thành phần tần số cao trong điều kiện đầu",
+        "query": "high frequency initial data",
+        "terms": [
+          "high frequency",
+          "oscillatory",
+          "tần số cao"
+        ],
+        "counterexample": "Crank–Nicolson có thể giữ dao động giả mà Euler lùi làm tắt. Đối chiếu với phổ tần số thấp.",
+        "parameters": {
+          "modes": [
+            1,
+            20,
+            35,
+            50
+          ]
+        }
+      },
+      {
+        "condition": "đo ở thời điểm rất sớm",
+        "query": "early time error",
+        "terms": [
+          "early time",
+          "short time",
+          "thời điểm sớm"
+        ],
+        "counterexample": "Sai số ban đầu có thể chi phối tại bước đầu và đảo chiều ở thời điểm muộn. Giữ mốc muộn cho phân tích độ nhạy.",
+        "parameters": {
+          "modes": [
+            1,
+            5,
+            10
+          ],
+          "final_s": 1
+        }
+      }
+    ],
+    "alternative": "less"
+  }
+}

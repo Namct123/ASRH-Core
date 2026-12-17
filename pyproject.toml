@@ -21,3 +21,4 @@ include = ["asrh*"]
 
 [tool.setuptools.package-data]
 "asrh.workflows" = ["literature.json"]
+"asrh.planning" = ["profiles.json", "catalog.json"]

@@ -1,0 +1,68 @@
+[
+  {
+    "title": "A Comparative Study of Resampling Techniques for Handling Class Imbalance in Binary Classification",
+    "doi": "10.47134/ppm.v2i4.1990",
+    "sources": [
+      "Crossref"
+    ]
+  },
+  {
+    "title": "Performance analysis of data resampling on class imbalance and classification techniques on multi-omics data for cancer classification",
+    "doi": "10.1371/journal.pone.0293607",
+    "sources": [
+      "Crossref",
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "ACO Resampling: Enhancing the performance of oversampling methods for class imbalance classification",
+    "doi": "10.1016/j.knosys.2020.105818",
+    "sources": [
+      "Crossref",
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "Localized Smart Persistence model for intra-hour solar irradiance forecasting across diverse climates",
+    "doi": "10.1016/j.solener.2026.115222",
+    "sources": [
+      "Crossref",
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "Analysis of persistence-based solar irradiance forecasting benchmarks",
+    "doi": "10.48550/arxiv.2203.13819",
+    "sources": [
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "Regime-Dependent Short-Range Solar Irradiance Forecasting",
+    "doi": "10.1175/jamc-d-15-0354.1",
+    "sources": [
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "An Interval Finite Difference Method of Crank-Nicolson Type for Solving the One-Dimensional Heat Conduction Equation with Mixed Boundary Conditions",
+    "doi": "10.1007/978-3-642-28145-7_16",
+    "sources": [
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "Qualitative Analysis of the Crank-Nicolson Method for the Heat Conduction Equation",
+    "doi": "10.1007/978-3-642-00464-3_5",
+    "sources": [
+      "OpenAlex"
+    ]
+  },
+  {
+    "title": "Finite difference methods for a nonlocal boundary value problem for the heat equation",
+    "doi": "10.1007/bf01931285",
+    "sources": [
+      "OpenAlex"
+    ]
+  }
+]
