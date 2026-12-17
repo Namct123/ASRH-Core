@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "question": "Does damping reduce absolute displacement at 2 s vs baseline?",
+  "hypothesis": "All candidates reduce terminal magnitude",
+  "worker": "oscillator",
+  "metrics": {
+    "terminal_m": "m",
+    "max_error_m": "m"
+  },
+  "cases": [
+    {
+      "seed": 0,
+      "c": 0.2,
+      "stage": "development",
+      "measurements": {
+        "terminal_m": "m",
+        "max_error_m": "m"
+      }
+    },
+    {
+      "seed": 1,
+      "c": 1,
+      "stage": "development",
+      "measurements": {
+        "terminal_m": "m",
+        "max_error_m": "m"
+      }
+    },
+    {
+      "seed": 2,
+      "c": 2,
+      "stage": "development",
+      "measurements": {
+        "terminal_m": "m",
+        "max_error_m": "m"
+      }
+    }
+  ],
+  "baseline": 0,
+  "criterion": "absolute_decrease",
+  "tolerance": 1e-7,
+  "dependencies": [
+    "math"
+  ],
+  "steps": 200,
+  "duration": 2,
+  "timeout": 5,
+  "retries": 1,
+  "budget": {
+    "cpu": 25,
+    "tokens": 0
+  },
+  "splits": {
+    "train": [],
+    "validation": [],
+    "test": []
+  }
+}
