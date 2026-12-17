@@ -1,0 +1,129 @@
+{
+  "schema": 2,
+  "synthetic": true,
+  "stage": "development",
+  "question": "Does mean virtual daily output differ?",
+  "hypothesis": "Mean daily energy differs",
+  "worker": "python",
+  "metrics": {
+    "energy": "kWh"
+  },
+  "baseline": "panel_a",
+  "candidate": "panel_b",
+  "criterion": "permutation",
+  "analysis": {
+    "design": "independent",
+    "replication": "independent simulated day",
+    "alternative": "two-sided",
+    "alpha": 0.05,
+    "confidence": 0.95,
+    "bootstrap": 4000,
+    "seed": 513,
+    "missing": "reject",
+    "permutations": "exact"
+  },
+  "timeout": 5,
+  "retries": 1,
+  "budget": {
+    "cpu": 80,
+    "tokens": 0
+  },
+  "cases": [
+    {
+      "id": "solar-1",
+      "seed": 3000,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-2",
+      "seed": 3001,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-3",
+      "seed": 3002,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-4",
+      "seed": 3003,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-5",
+      "seed": 3004,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-6",
+      "seed": 3005,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-7",
+      "seed": 3006,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-8",
+      "seed": 3007,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-9",
+      "seed": 3008,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-10",
+      "seed": 3009,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-11",
+      "seed": 3010,
+      "arm": "baseline",
+      "input": {
+        "area": 1
+      }
+    },
+    {
+      "id": "solar-12",
+      "seed": 3011,
+      "arm": "candidate",
+      "input": {
+        "area": 1
+      }
+    }
+  ]
+}

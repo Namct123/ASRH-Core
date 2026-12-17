@@ -1,0 +1,97 @@
+{
+  "schema": 2,
+  "synthetic": true,
+  "stage": "development",
+  "question": "Does nearest centroid reduce classification error?",
+  "hypothesis": "The centroid rule has lower error",
+  "worker": "python",
+  "metrics": {
+    "error": "fraction"
+  },
+  "baseline": "majority",
+  "candidate": "centroid",
+  "criterion": "permutation",
+  "analysis": {
+    "design": "paired",
+    "replication": "independent train/test draw",
+    "alternative": "less",
+    "alpha": 0.05,
+    "confidence": 0.95,
+    "bootstrap": 4000,
+    "seed": 513,
+    "missing": "reject",
+    "permutations": "exact"
+  },
+  "timeout": 5,
+  "retries": 1,
+  "budget": {
+    "cpu": 80,
+    "tokens": 0
+  },
+  "cases": [
+    {
+      "id": "ml-1",
+      "seed": 1000,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-2",
+      "seed": 1001,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-3",
+      "seed": 1002,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-4",
+      "seed": 1003,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-5",
+      "seed": 1004,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-6",
+      "seed": 1005,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-7",
+      "seed": 1006,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    },
+    {
+      "id": "ml-8",
+      "seed": 1007,
+      "input": {
+        "train": 80,
+        "test": 50
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "schema": 2,
+  "synthetic": true,
+  "stage": "development",
+  "question": "Does zlib reduce random block length?",
+  "hypothesis": "Compressed blocks are shorter",
+  "worker": "python",
+  "metrics": {
+    "length": "byte"
+  },
+  "baseline": "original",
+  "candidate": "zlib",
+  "criterion": "permutation",
+  "analysis": {
+    "design": "paired",
+    "replication": "independent block",
+    "alternative": "less",
+    "alpha": 0.05,
+    "confidence": 0.95,
+    "bootstrap": 4000,
+    "seed": 513,
+    "missing": "reject",
+    "permutations": "exact"
+  },
+  "timeout": 5,
+  "retries": 1,
+  "budget": {
+    "cpu": 80,
+    "tokens": 0
+  },
+  "cases": [
+    {
+      "id": "compression-1",
+      "seed": 2000,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-2",
+      "seed": 2001,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-3",
+      "seed": 2002,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-4",
+      "seed": 2003,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-5",
+      "seed": 2004,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-6",
+      "seed": 2005,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-7",
+      "seed": 2006,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    },
+    {
+      "id": "compression-8",
+      "seed": 2007,
+      "input": {
+        "size": 512,
+        "level": 6
+      }
+    }
+  ]
+}
