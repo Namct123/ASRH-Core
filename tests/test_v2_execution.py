@@ -66,7 +66,7 @@ class Execution(test_v2.Fixture):
 
     def test_timeout(self):
         s = self.start()
-        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("worker", 1)):
+        with patch.object(s, "command", return_value=[sys.executable,"-I","-c","import time; time.sleep(10)"]):
             self.assertFalse(s.run_one())
         self.assertEqual(s.last("failure")["payload"]["reason"], "timeout")
 

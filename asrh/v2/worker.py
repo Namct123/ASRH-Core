@@ -1,6 +1,8 @@
 """Pure deterministic virtual workers. No access to the controller database."""
 import json
 import sys
+import sqlite3
+from contextlib import closing, contextmanager
 
 
 def simulate(request, partial=False):
@@ -24,5 +26,34 @@ def simulate(request, partial=False):
     return rows
 
 
+@contextmanager
+def execution_guard(path):
+    """Job-local OS lock, released even if the controller or worker is killed."""
+    with closing(sqlite3.connect(path, timeout=0)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+
+
+def arm(path, attempt):
+    # A delayed process may start after recovery. It must match this token.
+    with execution_guard(path) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS active(attempt TEXT)")
+        db.execute("DELETE FROM active")
+        if attempt:
+            db.execute("INSERT INTO active VALUES(?)", (attempt,))
+        db.commit()
+
+
+def main():
+    if len(sys.argv) == 1:
+        print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False))
+        return
+    path, attempt = sys.argv[1:]
+    with execution_guard(path) as db:
+        if db.execute("SELECT attempt FROM active").fetchone() != (attempt,):
+            raise SystemExit(2)
+        print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False), flush=True)
+
+
 if __name__ == "__main__":
-    print(json.dumps(simulate(json.load(sys.stdin)), allow_nan=False))
+    main()

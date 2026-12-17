@@ -59,10 +59,8 @@ os._exit(19 if a else 1)
         q.register(protocol)
         q.move("PROTOCOL_LOCKED")
         q.move("DEVELOPMENT")
-        run = subprocess.run
-        def slow_worker(cmd, **kwargs):
-            return run([sys.executable,"-I","-c","import time; time.sleep(10)"],**kwargs)
-        with patch("asrh.v2.queue.subprocess.run",slow_worker):
+        cmd = [sys.executable,"-I","-c","import time; time.sleep(10)"]
+        with patch.object(q, "command", return_value=cmd):
             assert not q.run_one()
         assert q.last("failure")["payload"]["reason"] == "timeout"
     marker = "synthetic-test-secret-64538"

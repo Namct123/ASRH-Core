@@ -2,15 +2,15 @@
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import subprocess
+import sqlite3
 import sys
 import time
 
-from ..lab import child_environment
+from .monitor import supervise
 from ..ledger import encode
 from .protocol import policy
 from .store import Project, uid
-from .worker import simulate
+from .worker import arm, simulate
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,12 @@ class Queue(Project):
         if len(jobs) != (len(p["cases"]) if started else 0):
             raise ValueError("Queue length mismatch")
         reservations, results = {}, {}
+        prepared = {}
+        for e in self.events("result_ready"):
+            job = e["payload"]["job"]
+            if job in prepared:
+                raise ValueError("Duplicate prepared output")
+            prepared[job] = e
         for e in self.events("reservation"):
             reservations.setdefault(e["payload"]["job"], []).append(e)
         for e in self.events("result"):
@@ -57,6 +63,13 @@ class Queue(Project):
         for i, j in enumerate(jobs):
             attempts = reservations.get(i, [])
             last = attempts[-1] if attempts else None
+            if i in prepared:
+                ready = prepared[i]
+                if (ready["name"] != j["attempt"] or j["status"] not in ("RESULT_READY","COMPLETED","CANCELLED")
+                        or (i in results and results[i] != ready["payload"]["artifacts"]["raw"])):
+                    raise ValueError("Prepared output mismatch")
+            elif j["status"] == "RESULT_READY":
+                raise ValueError("Missing prepared output")
             if (i != j["id"] or j["seed"] != p["cases"][i]["seed"]
                     or len(attempts) != j["tries"] or j["attempt"] != (last["name"] if last else None)
                     or (last and last["payload"]["owner"] != j["owner"])
@@ -68,9 +81,40 @@ class Queue(Project):
     def spent(self):
         return self.sql("SELECT count(*) FROM journal WHERE kind='reservation'").fetchone()[0] * self.frozen()["timeout"]
 
+    def guard_path(self, job):
+        return self.root / f"execution-{job}.sqlite3"
+
+    def _apply_ready(self, job, attempt):
+        # Only a previously accepted, immutable receipt may cross lease expiry.
+        row = self.sql("SELECT * FROM jobs WHERE id=? AND attempt=?", (job, attempt)).fetchone()
+        if not row or row["status"] != "RESULT_READY":
+            return False
+        event = self.sql("SELECT digest,payload FROM journal WHERE kind='result_ready' AND name=?",
+                         (attempt,)).fetchone()
+        if not event:
+            raise ValueError("Missing prepared output")
+        data = json.loads(event["payload"])
+        raw = data["artifacts"]["raw"]
+        if data["job"] != job or data["seed"] != row["seed"]:
+            raise ValueError("Prepared output binding mismatch")
+        self.get(raw)
+        self.sql("UPDATE jobs SET result=?,status='COMPLETED' WHERE id=?", (raw, job))
+        self.record("result", attempt, {"raw": raw}, [event["digest"]], job=job, seed=row["seed"])
+        return True
+
     def _recover(self, p):
+        for row in self.sql("SELECT id,attempt FROM jobs WHERE status='RESULT_READY'").fetchall():
+            self._apply_ready(row["id"], row["attempt"])
         now = self.clock()
         for r in self.sql("SELECT * FROM jobs WHERE status IN ('RUNNING','CHECKPOINTED') AND expires<=?", (now,)).fetchall():
+            guard = self.guard_path(r["id"])
+            if guard.exists():
+                try:
+                    arm(guard, None)
+                except sqlite3.OperationalError as exc:
+                    if exc.sqlite_errorcode == sqlite3.SQLITE_BUSY:
+                        continue  # Orphan worker still owns the local execution lock.
+                    raise
             self._failure(p, r, "lease_expired")
 
     def _failure(self, p, row, reason):
@@ -138,8 +182,9 @@ class Queue(Project):
             if not r:
                 return False
             now = self.clock()
-            self.sql("UPDATE jobs SET expires=? WHERE id=?", (min(now+3, r["deadline"]), a.job))
-            self.record("heartbeat", a.attempt, parents=[a.receipt], job=a.job)
+            expires = min(now + 3, r["deadline"])
+            self.sql("UPDATE jobs SET expires=? WHERE id=?", (expires, a.job))
+            self.record("heartbeat", a.attempt, parents=[a.receipt], job=a.job, expires=expires)
             return True
 
     def checkpoint(self, a, rows):
@@ -158,7 +203,13 @@ class Queue(Project):
             return cp
 
     def submit(self, a, rows=None, failure=None):
+        return self._finish(a, rows, failure, None)
+
+    def _finish(self, a, rows, failure, usage):
         with self.transaction():
+            parents = [a.receipt]
+            if usage is not None:
+                parents.append(self.record("usage", a.attempt, parents=[a.receipt], job=a.job, **usage))
             r = self._live(a)
             if not r:
                 current = self.sql("SELECT * FROM jobs WHERE id=?", (a.job,)).fetchone()
@@ -183,24 +234,55 @@ class Queue(Project):
             if not self._live(a):
                 self._failure(p, r, "timeout")
                 return False
-            self.sql("UPDATE jobs SET result=?,status='COMPLETED' WHERE id=?", (raw, a.job))
-            self.record("result", a.attempt, {"raw": raw}, [a.receipt], job=a.job, seed=r["seed"])
+            self.sql("UPDATE jobs SET status='RESULT_READY' WHERE id=?", (a.job,))
+            self.record("result_ready", a.attempt, {"raw": raw}, parents, job=a.job, seed=r["seed"])
+        with self.transaction():
+            if self.stage == "DEVELOPMENT":
+                self._apply_ready(a.job, a.attempt)
             return True
+
+    def command(self, a):
+        # Windows venv launchers otherwise report the redirector's resources.
+        interpreter = sys._base_executable if sys.platform == "win32" else sys.executable
+        return [interpreter, "-I", str(Path(__file__).with_name("worker.py")),
+                str(self.guard_path(a.job)), a.attempt]
 
     def run_one(self, owner="local"):
         a = self.claim(owner)
         if not a:
             return False
+        with self.transaction():
+            row = self._live(a)
+            if not row:
+                return False
+            arm(self.guard_path(a.job), a.attempt)
+        usage = rows = None
         try:
-            proc = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("worker.py"))],
-                                  input=encode(a.request), capture_output=True, env=child_environment(),
-                                  timeout=self.frozen()["timeout"], check=True)
-            rows = json.loads(proc.stdout)
-        except subprocess.TimeoutExpired:
-            return self.submit(a, failure="timeout")
-        except (OSError, subprocess.CalledProcessError, ValueError):
-            return self.submit(a, failure="infrastructure")
-        return self.submit(a, rows)
+            output, failure, usage = supervise(
+                self.command(a), encode(a.request), row["deadline"] - self.clock(),
+                lambda: self.heartbeat(a))
+            if not failure:
+                rows = json.loads(output)
+        except (OSError, ValueError):
+            failure = "infrastructure"
+        return self._finish(a, rows, failure, usage)
+
+    def resume(self, limit=512):
+        """Wait for outstanding leases on restart, bounded by one protocol timeout."""
+        self.verify()
+        if self.stage != "DEVELOPMENT":
+            return 0
+        end = time.monotonic() + self.frozen()["timeout"] + 1
+        done = 0
+        while done < limit and self.stage == "DEVELOPMENT":
+            if self.run_one("recovery"):
+                done += 1
+                continue
+            active = self.sql("SELECT 1 FROM jobs WHERE status IN ('RUNNING','CHECKPOINTED','RETRY_PENDING','RESULT_READY')").fetchone()
+            if not active or time.monotonic() >= end:
+                break
+            time.sleep(.15)
+        return done
 
     def drain(self, limit=512):
         self.verify()

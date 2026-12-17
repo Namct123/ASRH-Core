@@ -22,6 +22,10 @@ def snapshot(q):
         decision = q.events("decision")
         metrics = q.events("metrics")
         used = sum(e["payload"]["cpu_reserved"] for e in q.events("reservation"))
+        usage = [e["payload"] for e in events if e["kind"] == "usage"]
+        cpu = [u["cpu_seconds"] for u in usage if u["cpu_seconds"] is not None]
+        rss = [u["peak_rss_bytes"] for u in usage if u["peak_rss_bytes"] is not None]
+        beats = [e for e in events if e["kind"] == "heartbeat"]
         total = p.get("budget",{}).get("cpu",0)
         return dict(project=q.project, question=p.get("question",""), stage=q.stage,
                     next=ACTIONS.get(q.stage,"inspect"), reason=q.last("stage")["payload"]["reason"],
@@ -29,7 +33,10 @@ def snapshot(q):
                     jobs=jobs, completed=sum(j["status"]=="COMPLETED" for j in jobs),
                     failed=sum(j["status"]=="FAILED" for j in jobs), failures=len(q.events("failure")),
                     last_checkpoint=next((e["digest"] for e in reversed(events) if e["kind"]=="checkpoint"),None),
-                    cpu_reserved=used, cpu_budget=total, tokens=0, measured_cpu=None,
+                    cpu_reserved=used, cpu_budget=total, tokens=0, measured_cpu=sum(cpu) if cpu else None,
+                    peak_rss_bytes=max(rss, default=None), measured_attempts=len(cpu),
+                    reserved_attempts=len(q.events("reservation")), heartbeats=len(beats),
+                    last_heartbeat=beats[-1]["at"] if beats else None,
                     disk_free=shutil.disk_usage(q.root).free, integrity=audit,
                     decision=decision[-1]["name"] if decision else None,
                     metrics=q.json(metrics[-1]["payload"]["artifacts"]["metrics"]) if metrics else [],
@@ -39,6 +46,11 @@ def snapshot(q):
 def page(s):
     cards = [("Hoàn tất",f'{s["completed"]} / {len(s["jobs"])}'), ("Job lỗi",s["failed"]),
              ("Lượt gián đoạn / lỗi",s["failures"]), ("CPU đặt trước (s)",f'{s["cpu_reserved"]} / {s["cpu_budget"]}')]
+    cpu = "—" if s["measured_cpu"] is None else f'{s["measured_cpu"]:.4f}'
+    rss = "—" if s["peak_rss_bytes"] is None else f'{s["peak_rss_bytes"]/1048576:.2f}'
+    cards.extend([("CPU đã đo (s)", cpu), ("RAM đỉnh mỗi worker (MiB)", rss),
+                  ("Lượt đo CPU", f'{s["measured_attempts"]} / {s["reserved_attempts"]}'),
+                  ("Heartbeat", s["heartbeats"])])
     blocks = "".join(f"<article>{k}<b>{v}</b></article>" for k,v in cards)
     bars = "".join(f'<p>c = {m["c"]} N·s/m &nbsp; <meter min="0" max="1" value="{m["terminal_m"]}"></meter> {m["terminal_m"]:.6f} m</p>' for m in s["metrics"])
     return f"""<!doctype html><html lang="vi"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">

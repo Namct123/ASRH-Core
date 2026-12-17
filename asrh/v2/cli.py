@@ -83,7 +83,9 @@ def dispatch(a):
         if group == "project" and action == "export":
             q.verify()
             return q.events()
-        if (group,action) in (("worker","start"),("recovery","resume")):
+        if group == "recovery" and action == "resume":
+            q.resume(a.limit)
+        elif group == "worker" and action == "start":
             q.drain(a.limit)
         elif action in ("pause","archive","lock","start","resume"):
             if action == "resume" and q.stage != "PAUSED":
