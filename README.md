@@ -66,6 +66,10 @@ Bản public gồm framework, quy tắc, skills và ví dụ tổng hợp. Chưa
 
 [Hướng dẫn giao thức, worker và kiểm định](docs/v2/CUSTOM_EXPERIMENTS.md) · [Ví dụ máy học, nén dữ liệu và năng lượng](examples/p21/README.md). Chỉ cho phép thực thi Python đã kiểm tra.
 
+### Tự phản biện và sửa dự thảo P4.3
+
+Dùng `python -m asrh plan refine` để kiểm từng câu theo nguồn, xem trước bản sửa và đánh giá ngách. [Hướng dẫn chạy và kiểm toán](docs/v2/REVISION.md).
+
 ### Phản biện toàn văn P4.2
 
 Dùng `python -m asrh plan explore` với chủ đề tự do, mô hình Ollama đã cài và 2–4 toàn văn cục bộ. [Hướng dẫn chạy năm vai trò và kiểm toán ngoại tuyến](docs/v2/FULLTEXT_PLANNER.md).

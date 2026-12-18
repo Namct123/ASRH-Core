@@ -146,3 +146,17 @@ class DeliberationTest(unittest.TestCase):
             self.assertEqual(result["request"]["prior_review"], old)
             self.assertEqual(result["review"]["protocol"]["metrics"], {"salt_mass": "unit"})
             self.assertEqual(self.inspect()["status"], "APPROVED")
+
+    def test_refine_independent_journal(self):
+        from asrh.planning.revision import refine
+        self.start()
+        before = self.inspect()
+        with patch("asrh.planning.deliberation.ollama.respond", side_effect=AssertionError):
+            result = refine(self.workspace, "revision", "salt", objective="higher", replication="Trial")
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(before, self.inspect())
+        renamed = self.root.with_name("salt-archived")
+        self.root.rename(renamed)
+        new = inspect_plan(self.workspace, "revision", "verify")
+        self.assertIsNone(new["decision"])
+        self.assertNotEqual(new["review_hash"], before["review_hash"])

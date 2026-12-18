@@ -9,10 +9,13 @@ from .review import create, inspect_plan
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="asrh plan")
-    parser.add_argument("action",choices=["create","explore","reassess","show","verify","trace","approve","reject","export"])
+    parser.add_argument("action",choices=["create","explore","refine","reassess","show","verify","trace","approve","reject","export"])
     parser.add_argument("--project",required=True)
     parser.add_argument("--workspace",type=Path,default=Path(".asrh/v2"))
     parser.add_argument("--from-project")
+    parser.add_argument("--brief", type=Path)
+    parser.add_argument("--objective", choices=["lower", "higher"])
+    parser.add_argument("--replication")
     parser.add_argument("--topic")
     parser.add_argument("--full-text", type=Path, action="append")
     parser.add_argument("--model")
@@ -26,7 +29,15 @@ def main(argv):
     parser.add_argument("--reason")
     args = parser.parse_args(argv)
     try:
-        if args.action == "reassess":
+        if args.action == "refine":
+            from .revision import refine
+            if args.topic or args.provider != "local" or args.catalog or args.profile:
+                raise ValueError("Use a prior plan or a local brief and sources")
+            result = refine(args.workspace, args.project, args.from_project, args.brief, args.full_text,
+                            args.objective, args.replication, args.model)
+        elif args.brief or args.objective or args.replication:
+            raise ValueError("Use refine for revision options")
+        elif args.action == "reassess":
             from .deliberation import reassess
             if args.topic or args.full_text or args.model or args.provider != "local" or args.catalog or args.profile:
                 raise ValueError("Reassessment uses only the recorded inputs")

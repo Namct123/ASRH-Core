@@ -103,12 +103,16 @@ def audited(ledger,project):
     if events[-1]["kind"] == "human_review":
         decision = data.pop()
         events.pop()
-    full = data[0].get("engine") == "fulltext-v1"
+    full = data[0].get("engine") in ("fulltext-v1", "revision-v1")
     if (len(events)<2 or events[0]["kind"]!="topic" or events[-1]["kind"]!="review"
             or not full and any(e["kind"]!="search" for e in events[1:-1])):
         raise ValueError("Incomplete history")
     request, snapshots, plan = data[0],data[1:-1],data[-1]
-    if full:
+    if request["engine"] == "revision-v1":
+        from .revision import replay_revision
+        expected = replay_revision(request, events[1:-1], snapshots)
+        snapshots = []
+    elif full:
         from .deliberation import replay
         expected = replay(request, events[1:-1], snapshots)
         snapshots = []
@@ -127,6 +131,11 @@ def inspect_plan(workspace,project,action,review_hash=None,reviewer=None,reason=
     with closing(Ledger(root)) as ledger, ledger.writer():
         request,snapshots,plan,key,decision,receipt = audited(ledger,project)
         if action in ("approve","reject","export","verify"):
+            if request["engine"] == "revision-v1":
+                from .revision import ARTIFACTS
+                for name, field in ARTIFACTS.items():
+                    if (root/name).read_bytes() != encode(plan[field]):
+                        raise ValueError("Analysis copy differs from the ledger")
             review = strict_json((root/"review.json").read_bytes())
             if (encode(review) != encode(dict(review_hash=key,**plan))
                     or (root/"review.md").read_text(encoding="utf8") != render(request,plan,key,snapshots)):
@@ -163,6 +172,9 @@ def render(request,plan,key,snapshots):
         return "".join(("\\"+c if c in "\\`*_{}[]()<>#!|" else c)
                        for c in " ".join(value.split()))
 
+    if request["engine"] == "revision-v1":
+        from .revision import render_revision
+        return render_revision(request, plan, key, safe)
     if request["engine"] == "fulltext-v1":
         from .deliberation import render_review
         return render_review(request, plan, key, safe)

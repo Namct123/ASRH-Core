@@ -1,0 +1,3 @@
+# P4.3 local acceptance
+
+Freeze before implementation. Reuse the three P4.2 final journals without modifying them. Add hydrology and exoplanet detection using local snapshots of USGS and NASA material. Check claim-by-claim provenance, deliberate wrong values and negations, wrong and missing citations, unjustified novelty and overclaiming. Recheck corrections against the original material. Record unrepairable claims and unresolved design choices. Report gap criteria separately from novelty. Never inherit approval. Require offline replay including tamper rejection. No scientific execution or approval. Keep documents and reports private.
