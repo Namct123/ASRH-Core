@@ -17,6 +17,9 @@ def main(argv=None):
         if command == "plan" or argv[:2] == ["v2", "plan"]:
             from .planning.cli import main as plan_main
             return plan_main(argv[1:] if command == "plan" else argv[2:])
+        if command == 'quality':
+            from .quality.cli import main as quality_main
+            return quality_main(argv[1:])
         if command == "v2":
             from .v2.cli import main as v2_main
             return v2_main(argv[1:])
@@ -29,6 +32,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="asrh")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("plan", help="Draft a research protocol for human review")
+    commands.add_parser('quality', help='Benchmark claim review and compare local runs')
     commands.add_parser("v2", help="Local persistent research runtime")
     commands.add_parser("workflow", help="Open the local-first research and simulation command groups")
     prepare = commands.add_parser("freeze", help="Freeze a development protocol, worker and input")

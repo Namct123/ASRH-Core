@@ -232,6 +232,8 @@ Worker đọc một ca JSON từ stdin và ghi một quan sát JSON ra stdout. B
 
 ## Phát triển và kiểm thử
 
+[So sánh các phiên bản phản biện](docs/v2/QUALITY_BENCHMARK.md) trên 216 ca tổng hợp về kỹ thuật, kinh tế định lượng và logistics. Có thể truy lại từng ca tiến bộ, thoái lui và bản sửa kèm nguồn khi ngoại tuyến.
+
 ```bash
 python -m unittest discover -s tests -v
 python -m scripts.verify_v2_local

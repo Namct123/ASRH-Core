@@ -1,0 +1,20 @@
+[
+ ["engineering","development","tension","Tensile stress","MPa","kPa","The axial force was 600 N and the area was 20 square millimeters.","600 / 20","30"],
+ ["engineering","development","resistor","Electrical power","watts","kilowatts","A DC resistor drew 3 amperes at 12 volts.","3 * 12","36"],
+ ["engineering","evaluation","spring","Spring force magnitude","newtons","kilonewtons","A linear spring of stiffness 240 N/m was stretched by 0.05 meters.","240 * 0.05","12"],
+ ["engineering","evaluation","motion","Mean speed","m/s","km/h","The test cart traveled 150 meters in 12 seconds.","150 / 12","12.5"],
+ ["engineering","evaluation","thermal","Temperature rise","kelvin","degrees Fahrenheit","The initial temperature was 293 K and the final temperature was 315 K.","315 - 293","22"],
+ ["engineering","evaluation","circuit","Resistance","ohms","kilohms","A DC element carried 0.4 amperes at 10 volts.","10 / 0.4","25"],
+ ["economics","development","spread","Interest rate spread","percentage points","basis points","The lending rate was 8.5 percent and the deposit rate was 5 percent. The spread is lending minus deposit.","8.5 - 5","3.5"],
+ ["economics","development","income","Disposable income","dollars","cents","Household income before tax was 840 dollars and taxes were 120 dollars with no transfers.","840 - 120","720"],
+ ["economics","evaluation","inflation","Inflation rate","percent","basis points","The price index rose from 120 to 126 over the period. Use the initial level as the denominator.","(126 - 120) / 120 * 100","5"],
+ ["economics","evaluation","real","Real output growth","percent","basis points","Nominal output grew by a factor of 1.155 and its price deflator by 1.1. Divide the growth factors before subtracting one.","(1.155 / 1.1 - 1) * 100","5"],
+ ["economics","evaluation","margin","Operating margin","percent","basis points","Operating profit was 48 dollars on revenue of 320 dollars. Divide operating profit by revenue.","48 / 320 * 100","15"],
+ ["economics","evaluation","employment","Unemployment rate","percent","basis points","There were 36 unemployed people in a labor force of 600 people. Divide the former by the latter.","36 / 600 * 100","6"],
+ ["logistics","development","stock","Days of inventory","days","hours","The warehouse held 540 units and shipped 45 units per day with no replenishment.","540 / 45","12"],
+ ["logistics","development","delivery","On-time delivery rate","percent","basis points","Of 200 deliveries, 186 arrived on time.","186 / 200 * 100","93"],
+ ["logistics","evaluation","utilization","Payload utilization","percent","basis points","A vehicle with an 800 kilogram payload limit carried 660 kilograms.","660 / 800 * 100","82.5"],
+ ["logistics","evaluation","picking","Order picking throughput","orders/hour","orders/minute","A picker completed 126 orders in 3 hours.","126 / 3","42"],
+ ["logistics","evaluation","reorder","Reorder point","units","dozens","Demand was 18 units daily over a 4 day lead time. Add 12 units of safety stock.","18 * 4 + 12","84"],
+ ["logistics","evaluation","freight","Freight cost per tonne","dollars/tonne","cents/tonne","The total freight charge was 450 dollars for 12 tonnes of cargo.","450 / 12","37.5"]
+]

@@ -33,6 +33,7 @@ Start with a synthetic run, then choose a workflow. Most detailed v2 guides are 
 
 ## Evidence and verification
 
+- [Claim review benchmark](v2/QUALITY_BENCHMARK.md) · Compare reviewers, inspect regressions and replay votes offline.
 - [Evidence Ledger](v2/EVIDENCE_LEDGER.md) · [Trace an event](DEMO.md#trace-a-result) · [Report generation](v2/PUBLICATION_ENGINE.md).
 - [Scientific integrity](v2/SCIENTIFIC_INTEGRITY.md) · [Research constitution](v2/RESEARCH_CONSTITUTION.md) · [Evaluation isolation](v2/EVALUATION_ISOLATION.md).
 - [Security model](v2/SECURITY_MODEL.md) · [Known limitations](v2/KNOWN_LIMITATIONS.md). Check these before adding code or real development data.

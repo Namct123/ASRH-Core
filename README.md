@@ -232,6 +232,8 @@ The worker reads one JSON case from stdin and writes one JSON observation to std
 
 ## Development and Validation
 
+[Compare claim reviewers](docs/v2/QUALITY_BENCHMARK.md) on 216 synthetic cases across engineering, quantitative economics and logistics. Inspect gains, regressions and source-linked corrections offline.
+
 ```bash
 python -m unittest discover -s tests -v
 python -m scripts.verify_v2_local
