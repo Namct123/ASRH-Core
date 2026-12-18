@@ -9,8 +9,12 @@ from .review import create, inspect_plan
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="asrh plan")
-    parser.add_argument("action",choices=["create","explore","refine","reassess","show","verify","trace","approve","reject","export"])
+    parser.add_argument("action",choices=["challenge","create","explore","refine","reassess","show","verify","trace","approve","reject","export"])
     parser.add_argument("--project",required=True)
+    parser.add_argument("--candidate", action="append")
+    parser.add_argument("--nli", action="append", type=Path)
+    parser.add_argument("--rounds", type=int)
+    parser.add_argument("--priorities", type=Path)
     parser.add_argument("--workspace",type=Path,default=Path(".asrh/v2"))
     parser.add_argument("--from-project")
     parser.add_argument("--brief", type=Path)
@@ -29,7 +33,16 @@ def main(argv):
     parser.add_argument("--reason")
     args = parser.parse_args(argv)
     try:
-        if args.action == "refine":
+        if args.action == "challenge":
+            from .challenge import challenge
+            if (args.topic or args.model or args.provider != "local" or args.catalog or args.profile
+                    or args.from_project or args.brief or args.objective or args.replication):
+                raise ValueError("Challenge reads --candidate plans and local --nli checkpoints")
+            result = challenge(args.workspace, args.project, args.candidate, args.nli,
+                               3 if args.rounds is None else args.rounds, args.priorities, args.full_text)
+        elif args.nli or args.candidate or args.rounds is not None or args.priorities:
+            raise ValueError("Use challenge with panel options")
+        elif args.action == "refine":
             from .revision import refine
             if args.topic or args.provider != "local" or args.catalog or args.profile:
                 raise ValueError("Use a prior plan or a local brief and sources")

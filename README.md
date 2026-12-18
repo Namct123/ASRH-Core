@@ -66,6 +66,10 @@ Bản public gồm framework, quy tắc, skills và ví dụ tổng hợp. Chưa
 
 [Hướng dẫn giao thức, worker và kiểm định](docs/v2/CUSTOM_EXPERIMENTS.md) · [Ví dụ máy học, nén dữ liệu và năng lượng](examples/p21/README.md). Chỉ cho phép thực thi Python đã kiểm tra.
 
+### Kiểm chứng nhiều mô hình và xếp hạng P4.4
+
+Dùng `python -m asrh plan challenge` với các phiếu P4.3 và mô hình NLI cục bộ để tìm phản chứng, kiểm lại bản sửa và xếp thứ tự xem xét. [Cách chạy và giới hạn](docs/v2/CHALLENGE.md).
+
 ### Tự phản biện và sửa dự thảo P4.3
 
 Dùng `python -m asrh plan refine` để kiểm từng câu theo nguồn, xem trước bản sửa và đánh giá ngách. [Hướng dẫn chạy và kiểm toán](docs/v2/REVISION.md).
