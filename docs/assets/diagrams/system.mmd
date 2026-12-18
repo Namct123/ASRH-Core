@@ -1,0 +1,14 @@
+flowchart TB
+    R[Researcher] --> C[Python CLI]
+    C --> P[Research planner]
+    S[Local sources] --> P
+    AI[Local AI] --> P
+    P --> H[Human review]
+    H -. Manual handoff .-> V[Preflight and lock]
+    C --> V
+    V --> Q[SQLite job queue]
+    Q --> W[Worker process]
+    W --> A[Controller analysis]
+    A --> E[Execution ledger]
+    E --> D[Dashboard]
+    E --> F[Report and replay]

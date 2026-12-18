@@ -1,0 +1,10 @@
+flowchart TB
+    P[Question and protocol] --> J[Registered cases]
+    I[Inputs and worker identity] --> J
+    J --> T[Attempt and reservation]
+    T --> X[Raw result]
+    X --> M[Metrics]
+    M --> C[Recorded claim]
+    C --> D[Development decision]
+    D --> R[Report receipt]
+    D --> B[Replay receipt]

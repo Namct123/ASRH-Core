@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img" aria-labelledby="title">
+  <title id="title">ASRH Core · Autonomous Scientific Research Harness</title>
+  <rect width="1280" height="400" rx="26" fill="#0F172A"/>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.5" fill="#06B6D4" opacity=".32"/>
+    </pattern>
+  </defs>
+  <path d="M780 0H1280V400H720Z" fill="url(#dots)"/>
+  <g fill="none" stroke-width="3">
+    <path d="M730 400 979 126 1135 259 1280 91M960 400 979 126 1070 0M1135 259 1260 400" stroke="#2563EB" opacity=".8"/>
+    <path d="M815 400 979 126 1135 259 1280 49" stroke="#06B6D4"/>
+  </g>
+  <g stroke="#06B6D4" stroke-width="6" fill="#0F172A">
+    <circle cx="979" cy="126" r="13"/><circle cx="1135" cy="259" r="13"/>
+  </g>
+  <g transform="translate(64 75) scale(.95)"><path d="M60 4 Q65 4 70 7 L103 26 Q110 30 110 38 V82 Q110 90 103 94 L70 113 Q60 119 50 113 L17 94 Q10 90 10 82 V38 Q10 30 17 26 L50 7 Q55 4 60 4Z" fill="#0F172A" stroke="#2563EB" stroke-width="3"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 84 60 28 92 84H28" stroke="#2563EB"/>
+    <path d="m47 58 12 12 30-33" stroke="#06B6D4"/>
+  </g>
+  <g fill="#0F172A" stroke="#06B6D4" stroke-width="5">
+    <circle cx="60" cy="28" r="8"/><circle cx="28" cy="84" r="8"/><circle cx="92" cy="84" r="8"/>
+  </g></g>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="200" y="164" font-size="80" font-weight="700" letter-spacing="-3" fill="#F8FAFC">ASRH Core</text>
+    <text x="76" y="243" font-size="34" fill="#F8FAFC">Autonomous Scientific Research Harness</text>
+    <text x="77" y="307" font-size="25" fill="#06B6D4">Plan. Execute. Verify. Reproduce.</text>
+  </g>
+</svg>

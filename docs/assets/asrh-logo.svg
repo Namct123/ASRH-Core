@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">ASRH Core · three evidence nodes and a verification check</title>
+  <path d="M60 4 Q65 4 70 7 L103 26 Q110 30 110 38 V82 Q110 90 103 94 L70 113 Q60 119 50 113 L17 94 Q10 90 10 82 V38 Q10 30 17 26 L50 7 Q55 4 60 4Z" fill="#0F172A" stroke="#2563EB" stroke-width="3"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 84 60 28 92 84H28" stroke="#2563EB"/>
+    <path d="m47 58 12 12 30-33" stroke="#06B6D4"/>
+  </g>
+  <g fill="#0F172A" stroke="#06B6D4" stroke-width="5">
+    <circle cx="60" cy="28" r="8"/><circle cx="28" cy="84" r="8"/><circle cx="92" cy="84" r="8"/>
+  </g>
+</svg>

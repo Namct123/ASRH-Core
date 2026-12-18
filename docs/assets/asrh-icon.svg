@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">ASRH Core</title>
+  <rect width="120" height="120" rx="30" fill="#0F172A"/>
+  <path d="M25 91 60 26 95 91Z" fill="none" stroke="#2563EB" stroke-linejoin="round" stroke-width="12"/>
+  <path d="m45 60 14 14 35-40" stroke="#06B6D4" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="60" cy="26" r="10" fill="#06B6D4"/>
+</svg>
